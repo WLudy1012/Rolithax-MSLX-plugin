@@ -64,6 +64,8 @@ jobs:
             Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Plugin.DaemonExtensions.zip
             Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-win-x64.zip
             Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-linux-x64.zip
+            Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-osx-arm64.zip
+            Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-osx-x64.zip
           if-no-files-found: error
 
       - name: 发布 GitHub Release
@@ -82,6 +84,8 @@ jobs:
             "Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Plugin.DaemonExtensions.zip" `
             "Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-win-x64.zip" `
             "Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-linux-x64.zip" `
+            "Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-osx-arm64.zip" `
+            "Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-osx-x64.zip" `
             --verify-tag `
             --title "Rolithax Launcher 扩展插件 $env:GITHUB_REF_NAME" `
             @notesArgs

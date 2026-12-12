@@ -40,7 +40,7 @@ internal static class WorkerClient
             try { await pipe.ConnectAsync(cancellation); return pipe; }
             catch { await pipe.DisposeAsync(); throw; }
         }
-        if (OperatingSystem.IsLinux() && path is not null && Path.IsPathFullyQualified(path))
+        if ((OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && path is not null && Path.IsPathFullyQualified(path))
         {
             var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
             try

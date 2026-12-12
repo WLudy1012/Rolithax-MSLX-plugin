@@ -37,6 +37,7 @@ internal static class SchemaEndpoints
             {
                 pluginVersion = RolithaxPlugin.AssemblyVersion,
                 protocolVersion = RolithaxPlugin.SchemaProtocolVersion,
+                hostPlatform = WorkerProtocol.HostPlatform,
                 capabilities = new
                 {
                     mcdrLayout = OperatingSystem.IsLinux() || OperatingSystem.IsWindows(),
