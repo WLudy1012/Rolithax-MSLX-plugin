@@ -6,11 +6,13 @@ Worker 在 Daemon 所在主机上用独立低权限账户运行。Rolithax 中�
 
 ## 本机配置
 
-在 Windows 或 Linux 安装 .NET 10 Runtime，从 GitHub Release 下载对应平台的 Worker 压缩包。需要从源码构建时可执行以下命令。
+在 Daemon 主机上安装 .NET 10 Runtime，选择与其系统和处理器匹配的 Worker。Windows 和 Linux 使用 x64 包，macOS 使用 Apple 芯片（osx-arm64）或 Intel（osx-x64）包。也可以从源码构建。
 
 ~~~powershell
 dotnet publish ./Rolithax.Schema.Worker -c Release -r win-x64 --self-contained false
 dotnet publish ./Rolithax.Schema.Worker -c Release -r linux-x64 --self-contained false
+dotnet publish ./Rolithax.Schema.Worker -c Release -r osx-arm64 --self-contained false
+dotnet publish ./Rolithax.Schema.Worker -c Release -r osx-x64 --self-contained false
 ~~~
 
 将程序和下方两个配置文件分别放到操作系统保护的本机目录。生成同一份 32 字节随机密钥并以 Base64 填入两个配置的 `secret`。密钥不得进入仓库、Daemon WebPanel 或实例目录。
@@ -41,7 +43,9 @@ Worker 的配置支持以下字段。示例里的账户、路径、ID、密钥�
 
 用 Daemon 用户管理页里的稳定用户 ID 填写 `users`。配对设备对应独立用户，给原账号的授权不会自动转给配对设备。系统管理员也需要在对应任务内登记。使用专用工具或诊断程序，将二进制和配置目录设为管理员可写，Worker 账户只读。工作目录仅供 Worker 账户使用。Daemon 或 Worker 账户对方的密钥配置只需各自能读其中之一。
 
-Daemon 进程设置环境变量 `ROLITHAX_SCHEMA_WORKER_LINK` 为本机连接配置的绝对路径。连接配置只保留 `secret` 和 Linux 的 `socketPath`。
+Daemon 进程设置环境变量 `ROLITHAX_SCHEMA_WORKER_LINK` 为本机连接配置的绝对路径。连接配置只保留 `secret`，Linux 和 macOS 还要填 `socketPath`。
+
+同一插件动作可以在三个系统执行不同的本机程序。在 `tasks` 中写三条同 ID 预设，每条设置一个 `platform`（`windows`、`linux`、`macos`），并分别登记程序、固定参数、用户和实例。例如为 `check-runtime` 的 Windows 条目填写 `"platform":"windows","program":"runtime-version.exe"`，为 macOS 条目填写 `"platform":"macos","program":"runtime-version"`。Worker 启动时只加载本机条目，客户端获取当前账户在该实例上有权执行的任务。一个平台最多加载 32 条任务。省略 `platform` 的已有预设继续在本机生效，同一 ID 不可混用通用条目和平台条目。
 
 ## 版本预检
 
@@ -88,6 +92,12 @@ Worker 检查当前 UID、Linux capability 与 `NoNewPrivileges`。连接经 Uni
 建立一个没有管理员权限的专用本机账户，用任务计划程序将 Worker 配置为开机启动，以该账户运行，关闭「使用最高权限运行」。程序参数为 `--config <Worker 配置绝对路径>`。启动程序时使用完整路径，并让该账户保有运行、读取本机配置与写入专用工作目录所需的最小权限。
 
 Worker 配置使用 Windows 的绝对目录路径，填写运行 Daemon 的 Windows 账户 SID（`daemonSid`），移除 `daemonUid` 与 `socketPath`。Daemon 连接配置仅需 `secret`。Worker 通过具有限制 ACL 的本机命名管道接收请求，启动时检查 Worker 与 Daemon 账户不是同一身份，且 Worker 不拥有管理员身份。将 Daemon 安装目录、凭据和不相关的实例目录留在 Worker 账户权限之外。
+
+## macOS
+
+用独立的非管理员服务账户运行 Worker，`daemonUid` 填写 Daemon 账户的数字 UID。给二者设置专用通道组，socket 目录由 Worker 账户持有、组为通道组、权限为 `0750`。请使用物理绝对路径，如 `/private/var/run/rolithax-worker/control.sock`，并在服务启动前创建其目录。程序和工作目录的各级路径也须避开符号链接。将 Mach-O 可执行文件或通用二进制安装到 `executableDirectory`，保留执行权限并清除 setuid、setgid 位。
+
+用 launchd 启动时，`UserName` 使用 Worker 账户，`GroupName` 填专用通道组，`ProgramArguments` 依次填 Worker 绝对路径、`--config` 和配置文件绝对路径。Daemon 自己的 launchd 服务需要设置 `ROLITHAX_SCHEMA_WORKER_LINK`。Worker 会用系统提供的对端 UID 核对 Daemon 身份，然后验证握手密钥。启用宿主任务后可在目标实例上测试只读预设。
 
 ## 验证
 

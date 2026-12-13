@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
@@ -15,7 +16,8 @@ using Rolithax.Schema.HostTasks;
 namespace Rolithax.Schema.Worker;
 
 internal sealed record Preset(string Id, string Title, string Description, string Program, string[] Arguments,
-    string[] Users, int[] Instances, int TimeoutSeconds = 10, VersionProbePreset? VersionProbe = null);
+    string[] Users, int[] Instances, int TimeoutSeconds = 10, VersionProbePreset? VersionProbe = null,
+    string? Platform = null);
 internal sealed record VersionProbePreset(string Kind, string Target);
 internal sealed record WorkerConfig(string Secret, string ExecutableDirectory, string WorkDirectory, Preset[] Tasks,
     string? SocketPath = null, uint? DaemonUid = null, string? DaemonSid = null);
@@ -36,7 +38,7 @@ internal sealed class Program
         }
         using var shutdown = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; shutdown.Cancel(); };
-        using var termination = OperatingSystem.IsLinux()
+        using var termination = OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()
             ? PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
             {
                 context.Cancel = true;
@@ -49,10 +51,11 @@ internal sealed class Program
         {
             var config = WorkerProtocol.ReadConfig<WorkerConfig>(configPath);
             key = WorkerProtocol.ReadKey(config.Secret);
+            config = config with { Tasks = SelectHostTasks(config.Tasks, WorkerProtocol.HostPlatform) };
             Validate(config);
             if (OperatingSystem.IsWindows()) await ListenWindowsAsync(config, key, shutdown.Token);
-            else if (OperatingSystem.IsLinux()) await ListenLinuxAsync(config, key, shutdown.Token);
-            else throw new PlatformNotSupportedException("Worker 仅支持 Windows 和 Linux");
+            else if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) await ListenUnixAsync(config, key, shutdown.Token);
+            else throw new PlatformNotSupportedException("Worker 需要 Windows、Linux 或 macOS");
             return 0;
         }
         catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { return 0; }
@@ -65,17 +68,29 @@ internal sealed class Program
         finally { CryptographicOperations.ZeroMemory(key); }
     }
 
+    internal static Preset[] SelectHostTasks(Preset[]? tasks, string platform)
+    {
+        if (tasks is null || tasks.Length is 0 or > 96 || tasks.Any(task => task is null || task.Id is null ||
+            !WorkerProtocol.IsTaskId(task.Id) || task.Platform is not (null or "windows" or "linux" or "macos")))
+            throw new InvalidDataException("任务 ID 或宿主平台无效");
+        foreach (var group in tasks.GroupBy(task => task.Id))
+        {
+            var platforms = group.Select(task => task.Platform).ToArray();
+            if (platforms.Length > 1 && (platforms.Contains(null) || platforms.Distinct().Count() != platforms.Length))
+                throw new InvalidDataException("同一宿主平台的任务 ID 重复");
+        }
+        return tasks.Where(task => task.Platform is null || task.Platform == platform).ToArray();
+    }
+
     private static void Validate(WorkerConfig config)
     {
         if (!LocalDirectory(config.ExecutableDirectory) || !LocalDirectory(config.WorkDirectory) ||
-            config.Tasks is null || config.Tasks.Length is 0 or > 32)
+            config.Tasks.Length > 32)
             throw new InvalidDataException("任务目录或数量无效");
-        var seen = new HashSet<string>(StringComparer.Ordinal);
         var probes = new HashSet<(int Instance, VersionProbePreset Probe)>();
         foreach (var task in config.Tasks)
         {
-            if (task is null || task.Id is null || !WorkerProtocol.IsTaskId(task.Id) || !seen.Add(task.Id) ||
-                !DisplayText(task.Title, 80) || !DisplayText(task.Description, 240) ||
+            if (!DisplayText(task.Title, 80) || !DisplayText(task.Description, 240) ||
                 task.Arguments is null || task.Arguments.Length > 24 ||
                 task.Arguments.Any(value => value is null || value.Length > 256 || value.Any(char.IsControl)) ||
                 task.Users is null || task.Users.Length is 0 or > 128 ||
@@ -120,11 +135,21 @@ internal sealed class Program
         using var file = File.OpenRead(path);
         Span<byte> magic = stackalloc byte[4];
         file.ReadExactly(magic);
-        if (OperatingSystem.IsWindows() ? !magic[..2].SequenceEqual("MZ"u8) :
-            !magic.SequenceEqual(new byte[] { 0x7f, (byte)'E', (byte)'L', (byte)'F' }))
+        if (!HasNativeHeader(magic, WorkerProtocol.HostPlatform) || !OperatingSystem.IsWindows() &&
+            (File.GetUnixFileMode(path) & (UnixFileMode.SetUser | UnixFileMode.SetGroup)) != 0)
             throw new InvalidDataException("任务程序必须是本机可执行二进制文件");
         return path;
     }
+
+    internal static bool HasNativeHeader(ReadOnlySpan<byte> magic, string platform) => magic.Length == 4 && platform switch
+    {
+        "windows" => magic[..2].SequenceEqual("MZ"u8),
+        "linux" => BinaryPrimitives.ReadUInt32BigEndian(magic) == 0x7f454c46,
+        "macos" => BinaryPrimitives.ReadUInt32BigEndian(magic) is
+            0xfeedface or 0xcefaedfe or 0xfeedfacf or 0xcffaedfe or
+            0xcafebabe or 0xbebafeca or 0xcafebabf or 0xbfbafeca,
+        _ => false,
+    };
 
     [SupportedOSPlatform("windows")]
     private static async Task ListenWindowsAsync(WorkerConfig config, byte[] key, CancellationToken cancellation)
@@ -158,16 +183,23 @@ internal sealed class Program
         }
     }
 
-    [SupportedOSPlatform("linux")]
-    private static async Task ListenLinuxAsync(WorkerConfig config, byte[] key, CancellationToken cancellation)
+    [SupportedOSPlatform("linux"), SupportedOSPlatform("macos")]
+    private static async Task ListenUnixAsync(WorkerConfig config, byte[] key, CancellationToken cancellation)
     {
-        var uid = LinuxEffectiveUid();
-        var status = File.ReadAllLines("/proc/self/status");
-        if (uid == 0 || config.DaemonUid is null || uid == config.DaemonUid ||
-            !status.Any(line => line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is ["NoNewPrivs:", "1"]) ||
-            status.Any(line => (line.StartsWith("CapEff:", StringComparison.Ordinal) || line.StartsWith("CapPrm:", StringComparison.Ordinal) ||
-                line.StartsWith("CapAmb:", StringComparison.Ordinal)) && line.Split(':')[1].Trim().Any(character => character != '0')))
-            throw new InvalidDataException("Worker 需要独立低权限账户和 NoNewPrivileges");
+        var uid = EffectiveUid();
+        if (uid == 0 || config.DaemonUid is not uint daemonUid || uid == daemonUid)
+            throw new InvalidDataException("Worker 需要独立低权限账户");
+        if (OperatingSystem.IsLinux())
+        {
+            var status = File.ReadAllLines("/proc/self/status");
+            if (!status.Any(line => line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is ["NoNewPrivs:", "1"]) ||
+                status.Any(line => (line.StartsWith("CapEff:", StringComparison.Ordinal) || line.StartsWith("CapPrm:", StringComparison.Ordinal) ||
+                    line.StartsWith("CapAmb:", StringComparison.Ordinal)) && line.Split(':')[1].Trim().Any(character => character != '0')))
+                throw new InvalidDataException("Worker 需要清空 capability 并启用 NoNewPrivileges");
+        }
+        else if (MacUserUuid(uid, out var user) != 0 || MacGroupUuid("admin", out var admin) != 0 ||
+            MacMembership(ref user, ref admin, out var isAdmin) != 0 || isAdmin != 0)
+            throw new InvalidDataException("Worker 需要独立的非管理员账户");
         var path = config.SocketPath;
         if (path is null || !Path.IsPathFullyQualified(path) || Path.GetDirectoryName(path) is not { } directory ||
             !LocalDirectory(directory) || (File.GetUnixFileMode(directory) &
@@ -186,8 +218,7 @@ internal sealed class Program
                 try
                 {
                     connection = await listener.AcceptAsync(cancellation);
-                    var length = (uint)Marshal.SizeOf<PeerCredentials>();
-                    if (GetPeerCredentials(connection.SafeHandle, 1, 17, out var peer, ref length) != 0 || peer.Uid != config.DaemonUid)
+                    if (!PeerMatches(connection.SafeHandle, daemonUid))
                     {
                         connection.Dispose();
                         Connections.Release();
@@ -366,7 +397,24 @@ internal sealed class Program
     }
 
     [DllImport("libc", EntryPoint = "geteuid")]
-    private static extern uint LinuxEffectiveUid();
+    internal static extern uint EffectiveUid();
+    [DllImport("libSystem.B.dylib", EntryPoint = "mbr_uid_to_uuid")]
+    private static extern int MacUserUuid(uint uid, out Guid uuid);
+    [DllImport("libSystem.B.dylib", EntryPoint = "mbr_group_name_to_uuid")]
+    private static extern int MacGroupUuid([MarshalAs(UnmanagedType.LPUTF8Str)] string name, out Guid uuid);
+    [DllImport("libSystem.B.dylib", EntryPoint = "mbr_check_membership")]
+    private static extern int MacMembership(ref Guid user, ref Guid group, out int member);
+    [DllImport("libSystem.B.dylib", EntryPoint = "getpeereid", SetLastError = true)]
+    private static extern int MacPeerId(SafeSocketHandle socket, out uint uid, out uint gid);
     [DllImport("libc", EntryPoint = "getsockopt", SetLastError = true)]
     private static extern int GetPeerCredentials(SafeSocketHandle socket, int level, int name, out PeerCredentials value, ref uint length);
+
+    internal static bool PeerMatches(SafeSocketHandle socket, uint expectedUid)
+    {
+        if (OperatingSystem.IsMacOS()) return MacPeerId(socket, out var uid, out _) == 0 && uid == expectedUid;
+        if (!OperatingSystem.IsLinux()) return false;
+        var length = (uint)Marshal.SizeOf<PeerCredentials>();
+        return GetPeerCredentials(socket, 1, 17, out var peer, ref length) == 0 &&
+            length == Marshal.SizeOf<PeerCredentials>() && peer.Uid == expectedUid;
+    }
 }

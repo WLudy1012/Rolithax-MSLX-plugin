@@ -52,6 +52,8 @@ public class FeatureHttpTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(prefix + "/schema/instances/22/layout", cancellation)).StatusCode);
         var capabilities = await client.GetFromJsonAsync<System.Text.Json.JsonElement>(prefix + "/schema/capabilities", cancellation);
         Assert.Equal(RolithaxPlugin.AssemblyVersion, capabilities.GetProperty("data").GetProperty("pluginVersion").GetString());
+        Assert.Equal(OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsLinux() ? "linux" :
+            OperatingSystem.IsMacOS() ? "macos" : "unknown", capabilities.GetProperty("data").GetProperty("hostPlatform").GetString());
         Assert.False(capabilities.GetProperty("data").GetProperty("capabilities").GetProperty("hostTasks").GetBoolean());
         client.DefaultRequestHeaders.Add("X-Test-Media", "1");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(prefix + "/schema/capabilities", cancellation)).StatusCode);

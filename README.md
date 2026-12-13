@@ -6,7 +6,7 @@
 | --- | --- |
 | 插件 ID | `mslx-plugin-rolithax` |
 | 程序集与目录 | `Rolithax.Plugin.DaemonExtensions` |
-| 当前发布 | [v1.2.6](release-notes/v1.2.6.md)（发布构建使用 tag 版本） |
+| 当前发布 | [v1.2.7](release-notes/v1.2.7.md)（发布构建使用 tag 版本） |
 | 最低 MSLX Daemon 版本 | `1.7.3` |
 | Android 包名 | `com.wludy.rolithax.launcher` |
 
@@ -14,7 +14,7 @@
 
 ## 功能
 
-- **扫码配对**：生成一次性二维码，为设备签发独立、可过期和可撤销的受限 API Key。
+- **扫码配对**：生成一次性二维码，为设备签发独立、可过期和可撤销的受限 API Key。设备规律使用插件 API 时会自动续签：最近 2 天内有活动、且最近 7 天至少 2 个活跃日，才在到期前 7 天延长 7 天（12 小时冷却，签发设备到期仍是上限）；长期闲置或中断后仅恢复一次的设备不会续签。
 - **实例图标**：读取实例图标并按需查询公网状态服务，使用本地磁盘缓存。
 - **资源中心远端直装**：Daemon 所在机器直接从 Modrinth 下载资源到目标实例，不经 Android 客户端中转；支持模组、插件、数据包与整合包，检查实例权限、兼容性、依赖和摘要，并在暂存后提交文件。
 - **Rolithax 中心**：在独立菜单生成配对码、管理已配对设备，并查看和配置扩展 API 的启用状态；页面支持桌面和移动端布局。
@@ -60,14 +60,14 @@ dotnet test ./Rolithax.Plugin.DaemonExtensions.Tests/Rolithax.Plugin.DaemonExten
 
 更换旧插件时先停掉 Daemon，再移除旧版程序集，避免重复注册路由。请保留 `PluginsData/mslx-pair/`、`PluginsData/mslx-icon/` 和 Daemon 用户数据；新版仍读取现有配对配置与图标缓存。
 
-宿主机任务和命令版本检查需要单独部署 Worker。GitHub Release 提供 Windows x64 和 Linux x64 的 ZIP 包，运行时需要 .NET 10。[Worker 部署说明](Rolithax.Schema.Worker/README.md)
+宿主机任务和命令版本检查需要单独部署 Worker。打包脚本为 Windows x64、Linux x64、macOS Intel 和 Apple 芯片生成 ZIP 包，运行时需要 .NET 10。[Worker 部署说明](Rolithax.Schema.Worker/README.md)
 
 ## 自动构建
 
-- GitHub Actions 普通分支推送及 PR 执行前端类型检查、前端构建、.NET 构建和回归测试。`main` 推送还会运行打包与 CNB 同步。推送 `v*` tag 时将插件 DLL、插件 ZIP 和两个 Worker ZIP 发布到 GitHub Release。
+- GitHub Actions 普通分支推送及 PR 执行前端类型检查、前端构建、.NET 构建和回归测试。`main` 推送还会运行打包与 CNB 同步。推送 `v*` tag 时将插件 DLL、插件 ZIP 和各平台的 Worker ZIP 发布到 GitHub Release；发布构建固定检出 MSLX v1.7.3 源码。
 - 日常开发推送 `dev`，检查成功后可从 `rolithax-plugin-dev` 工件下载开发版 DLL；它不替代正式发布版本。
-- CNB：`main` 推送执行 Release 构建校验；`v*` tag 构建 DLL/ZIP 并发布 CNB Release。
-- 两边构建均从上游检出 MSLX SDK，并验证 DLL 内含 `mslx-plugin-entry.js` 与前端资源。
+- CNB：`main` 推送执行前端类型检查与构建、插件构建、回归测试、Worker 编译和内嵌前端校验；`v*` tag 用固定的 MSLX v1.7.3 源码构建 DLL/ZIP 与四个平台的 Worker ZIP，发布 CNB Release 后逐个校验附件可下载。Beta tag 在 CNB 只标为预发布，不占用 latest。
+- 两个渠道对同一 tag 各自构建，同名产物字节与 SHA-256 不同；安装与校验请以所选渠道 Release 公布的摘要为准。
 
 ## 致谢
 

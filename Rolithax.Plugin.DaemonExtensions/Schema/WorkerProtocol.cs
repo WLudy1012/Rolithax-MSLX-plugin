@@ -15,6 +15,8 @@ internal sealed record TaskResult(string Status, int? ExitCode, string Output, b
 
 internal static partial class WorkerProtocol
 {
+    public static string HostPlatform => OperatingSystem.IsWindows() ? "windows" :
+        OperatingSystem.IsLinux() ? "linux" : OperatingSystem.IsMacOS() ? "macos" : "unknown";
     public const string PipeName = "rolithax-schema-worker-v1";
     public const int OutputLimit = 4096;
     private const int FrameLimit = 72 * 1024;
@@ -25,7 +27,7 @@ internal static partial class WorkerProtocol
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    [GeneratedRegex(@"^[a-z][a-z0-9.-]{0,63}$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A[a-z][a-z0-9.-]{0,63}\z", RegexOptions.CultureInvariant)]
     private static partial Regex TaskId();
     public static bool IsTaskId(string value) => TaskId().IsMatch(value);
     public static bool IsProbeKind(string? kind) => kind is "mod" or "minecraftPlugin" or "mcdrPlugin";

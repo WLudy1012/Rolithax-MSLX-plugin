@@ -10,6 +10,20 @@ permissions:
   contents: read
 
 jobs:
+  macos-worker:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: MSLTeam/MSLX
+          ref: dev
+          path: MSLX-dev
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test ./Rolithax.Plugin.DaemonExtensions.Tests -c Release --nologo --filter FullyQualifiedName~SchemaWorkerTests
+
   verify:
     runs-on: ubuntu-latest
     steps:
