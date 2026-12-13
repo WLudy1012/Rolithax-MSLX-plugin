@@ -1,7 +1,12 @@
-# CNB（cnb.cool）云构建：main push 构建校验；v* tag 构建并发布 CNB Release（dll + zip）。
-# 本仓库为 GitHub WLudy1012/Rolithax-MSLX-plugin 的 CNB 直推镜像；
-# MSLX.SDK 源码需从 GitHub（MSLTeam/MSLX dev）检出（本仓库 csproj 以 ProjectReference 引用），
-# 插件面板前端产物 Frontend/dist 已入库，构建无需 Node。
+# CNB（cnb.cool）云构建：main push 构建校验；v* tag 构建并发布 CNB Release（DLL + ZIP + Worker 压缩包）。
+# 本仓库为 GitHub WLudy1012/Rolithax-MSLX-plugin 的 CNB 直推镜像。
+#
+# 发布约束（与 GitHub 对齐）：
+# - 发布构建固定检出 MSLX v1.7.3 源码（与 GitHub release 的固定 commit 一致），
+#   避免移动的 dev 分支让同一 tag 的产物不可复现；main 校验用 dev 跟随上游。
+# - Worker 压缩包在 CNB 一并构建并上传，避免 CNB Release 说明里提到的附件缺失。
+# - Beta tag 只标为预发布、不占用 latest；重建旧 tag 不会把 latest 回退。
+# - main 推送补齐前端类型检查/构建与 Worker 编译，与 GitHub CI 的覆盖面对齐。
 
 main:
   push:
@@ -10,71 +15,46 @@ main:
         volumes:
           - /root/.nuget:cow
       stages:
-        # dotnet/sdk 镜像只保证 SDK 本身。git 用于检出 MSLX.SDK 源码，zip 用于打包附件；
-        # 两者缺失时先尝试补装（失败不阻断，后续步骤会给出更明确的报错）。
         - name: 安装构建工具
           script: |
             set -eu
-            if ! command -v git > /dev/null 2>&1; then
+            missing=""
+            for tool in git curl; do
+              command -v "$tool" > /dev/null 2>&1 || missing="$missing $tool"
+            done
+            if [ -n "$missing" ]; then
               apt-get update -qq || true
-              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git ca-certificates || true
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $missing ca-certificates || true
             fi
-            if ! command -v zip > /dev/null 2>&1; then
-              apt-get update -qq || true
-              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends zip || true
-            fi
-            git --version || { echo "ERROR: 缺少 git，无法检出 MSLX.SDK 源码" >&2; exit 1; }
-            command -v zip > /dev/null 2>&1 && zip -v | head -n 1 || echo "警告：缺少 zip，将在打包阶段重试安装" >&2
-        - name: 获取 MSLX SDK 源码
+            for tool in git curl; do
+              command -v "$tool" > /dev/null 2>&1 || { echo "ERROR: 缺少 $tool" >&2; exit 1; }
+            done
+            git --version
+        - name: 获取 MSLX SDK 源码（dev）
           script: |
             set -eu
-            clone_sdk() {
-              for url in \
-                https://github.com/MSLTeam/MSLX.git \
-                https://gh-proxy.com/https://github.com/MSLTeam/MSLX.git \
-                https://ghfast.top/https://github.com/MSLTeam/MSLX.git; do
-                echo "==> try clone: $url"
-                if git clone --depth 1 -b dev "$url" MSLX-dev 2>/dev/null; then
-                  return 0
-                fi
-                rm -rf MSLX-dev
-              done
-              return 1
-            }
-            # 兜底：git 协议被阻断时改用 codeload 归档（镜像站对 codeload 支持不完整，故放最后）
-            fetch_sdk_tarball() {
-              for url in \
-                https://codeload.github.com/MSLTeam/MSLX/tar.gz/refs/heads/dev \
-                https://ghfast.top/https://codeload.github.com/MSLTeam/MSLX/tar.gz/refs/heads/dev; do
-                echo "==> try tarball: $url"
-                mkdir -p MSLX-dev
-                if curl -fL --retry 2 --connect-timeout 20 --max-time 900 -o /tmp/mslx-sdk.tar.gz "$url" \
-                  && tar -xzf /tmp/mslx-sdk.tar.gz -C MSLX-dev --strip-components=1; then
-                  rm -f /tmp/mslx-sdk.tar.gz
-                  return 0
-                fi
-                rm -rf MSLX-dev /tmp/mslx-sdk.tar.gz
-              done
-              return 1
-            }
-            clone_sdk || fetch_sdk_tarball \
-              || { echo "ERROR: 获取 MSLX SDK 源码失败（GitHub 与镜像站均不可达？）" >&2; exit 1; }
-            test -f MSLX-dev/MSLX.SDK/MSLX.SDK.csproj
-
-        - name: 构建插件（Release）
+            bash .github/scripts/cnb-clone-mslx.sh dev
+        - name: 前端类型检查与构建
+          image: node:24
+          script: |
+            set -eu
+            npm install --global pnpm@10.33.3
+            cd Rolithax.Plugin.DaemonExtensions/Frontend
+            pnpm install --frozen-lockfile
+            pnpm typecheck
+            pnpm build
+        - name: 构建插件并运行回归测试
           script: |
             set -eu
             dotnet build Rolithax.Plugin.DaemonExtensions/Rolithax.Plugin.DaemonExtensions.csproj \
-              -c Release --nologo \
-              -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK"
-
-        - name: 运行回归测试
+              -c Release --nologo -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK"
+            dotnet test Rolithax.Plugin.DaemonExtensions.Tests/Rolithax.Plugin.DaemonExtensions.Tests.csproj \
+              -c Release --nologo -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK"
+        - name: 构建宿主任务 Worker
           script: |
             set -eu
-            dotnet test Rolithax.Plugin.DaemonExtensions.Tests/Rolithax.Plugin.DaemonExtensions.Tests.csproj \
-              --nologo -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK"
-
-        - name: 验证内嵌前端
+            dotnet build Rolithax.Schema.Worker/Rolithax.Schema.Worker.csproj -c Release --nologo
+        - name: 校验内嵌前端
           script: |
             set -eu
             DLL=Rolithax.Plugin.DaemonExtensions/bin/Release/net10.0/Rolithax.Plugin.DaemonExtensions.dll
@@ -83,7 +63,7 @@ main:
             grep -aq 'icon.png' "$DLL"
             ls -lh "$DLL"
 
-$:
+"v*":
   tag_push:
     - docker:
         image: mcr.microsoft.com/dotnet/sdk:10.0
@@ -93,109 +73,88 @@ $:
         - name: 安装构建工具
           script: |
             set -eu
-            if ! command -v git > /dev/null 2>&1; then
+            [ "${CNB_IS_TAG:-}" = "true" ] || {
+              echo "ERROR: 发布流水线必须由 tag 事件触发（CNB_IS_TAG=$CNB_IS_TAG）" >&2
+              exit 1
+            }
+            missing=""
+            for tool in git curl zip python3; do
+              command -v "$tool" > /dev/null 2>&1 || missing="$missing $tool"
+            done
+            if [ -n "$missing" ]; then
               apt-get update -qq || true
-              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git ca-certificates || true
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $missing ca-certificates || true
             fi
-            if ! command -v zip > /dev/null 2>&1; then
-              apt-get update -qq || true
-              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends zip || true
-            fi
-            git --version || { echo "ERROR: 缺少 git，无法检出 MSLX.SDK 源码" >&2; exit 1; }
-            command -v zip > /dev/null 2>&1 && zip -v | head -n 1 || echo "警告：缺少 zip，将在打包阶段重试安装" >&2
-        - name: 获取 MSLX SDK 源码
+            for tool in git curl zip python3; do
+              command -v "$tool" > /dev/null 2>&1 || { echo "ERROR: 缺少 $tool" >&2; exit 1; }
+            done
+            python3 --version
+        - name: 获取 MSLX SDK 源码（固定 v1.7.3）
           script: |
             set -eu
-            clone_sdk() {
-              for url in \
-                https://github.com/MSLTeam/MSLX.git \
-                https://gh-proxy.com/https://github.com/MSLTeam/MSLX.git \
-                https://ghfast.top/https://github.com/MSLTeam/MSLX.git; do
-                echo "==> try clone: $url"
-                if git clone --depth 1 -b dev "$url" MSLX-dev 2>/dev/null; then
-                  return 0
-                fi
-                rm -rf MSLX-dev
-              done
-              return 1
-            }
-            # 兜底：git 协议被阻断时改用 codeload 归档（镜像站对 codeload 支持不完整，故放最后）
-            fetch_sdk_tarball() {
-              for url in \
-                https://codeload.github.com/MSLTeam/MSLX/tar.gz/refs/heads/dev \
-                https://ghfast.top/https://codeload.github.com/MSLTeam/MSLX/tar.gz/refs/heads/dev; do
-                echo "==> try tarball: $url"
-                mkdir -p MSLX-dev
-                if curl -fL --retry 2 --connect-timeout 20 --max-time 900 -o /tmp/mslx-sdk.tar.gz "$url" \
-                  && tar -xzf /tmp/mslx-sdk.tar.gz -C MSLX-dev --strip-components=1; then
-                  rm -f /tmp/mslx-sdk.tar.gz
-                  return 0
-                fi
-                rm -rf MSLX-dev /tmp/mslx-sdk.tar.gz
-              done
-              return 1
-            }
-            clone_sdk || fetch_sdk_tarball \
-              || { echo "ERROR: 获取 MSLX SDK 源码失败（GitHub 与镜像站均不可达？）" >&2; exit 1; }
-            test -f MSLX-dev/MSLX.SDK/MSLX.SDK.csproj
-
+            # commit 与 GitHub release 工作流一致：8f0344e8bac5f5528ca6e206fa01c6ffc18401c7 (MSLX v1.7.3)
+            bash .github/scripts/cnb-clone-mslx.sh v1.7.3 8f0344e8bac5f5528ca6e206fa01c6ffc18401c7
         - name: 构建插件（Tag 版本）
           script: |
             set -eu
-            CUR_TAG=$(git tag --points-at HEAD | grep -E '^v[0-9]' | sort -V | tail -1 || true)
-            [ -n "$CUR_TAG" ] || CUR_TAG="${CNB_BRANCH:-}"
-            [ -n "$CUR_TAG" ] || { echo "ERROR: 无法确定当前 tag（构建需要精确 tag）" >&2; exit 1; }
-            VER=${CUR_TAG#v}
-            echo "tag=$CUR_TAG version=$VER"
+            TAG="${CNB_BRANCH:?缺少当前 Tag}"
+            case "$TAG" in
+              v[0-9]*) ;;
+              *) echo "ERROR: 非版本 tag，不进入发布流水线：$TAG" >&2; exit 1 ;;
+            esac
+            VER="${TAG#v}"
+            echo "tag=$TAG version=$VER"
             dotnet build Rolithax.Plugin.DaemonExtensions/Rolithax.Plugin.DaemonExtensions.csproj \
               -c Release --nologo \
               -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK" \
               -p:Version="$VER"
-
-        - name: 运行回归测试
+        - name: 运行回归测试（Release）
           script: |
             set -eu
             dotnet test Rolithax.Plugin.DaemonExtensions.Tests/Rolithax.Plugin.DaemonExtensions.Tests.csproj \
-              --nologo -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK"
-
-        - name: 收集发布产物
+              -c Release --nologo -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK"
+        - name: 打包发布产物
           script: |
             set -eu
+            TAG="${CNB_BRANCH:?缺少当前 Tag}"
+            VER="${TAG#v}"
             DLL=Rolithax.Plugin.DaemonExtensions/bin/Release/net10.0/Rolithax.Plugin.DaemonExtensions.dll
             [ -f "$DLL" ] || { echo "ERROR: 缺少构建产物 $DLL" >&2; exit 1; }
             grep -aq 'mslx-plugin-entry.js' "$DLL"
             grep -aq 'icon.png' "$DLL"
+            mkdir -p .cnb-release
             cp "$DLL" Rolithax.Plugin.DaemonExtensions.dll
-            if ! command -v zip >/dev/null 2>&1; then
-              apt-get update -qq && apt-get install -y -qq zip
-            fi
-            zip -q Rolithax.Plugin.DaemonExtensions.zip Rolithax.Plugin.DaemonExtensions.dll Rolithax.Plugin.DaemonExtensions/README.md
+            # 与 pack.ps1 对齐：README 放在 ZIP 根目录（zip -j 去掉临时目录前缀）
+            cp Rolithax.Plugin.DaemonExtensions/README.md .cnb-release/README.md
+            zip -q -j Rolithax.Plugin.DaemonExtensions.zip Rolithax.Plugin.DaemonExtensions.dll .cnb-release/README.md
+            # Worker 压缩包沿用仓库内 pack.py 的平台清单（当前版本为 win-x64/linux-x64，较新版本含 macOS）
+            python3 Rolithax.Schema.Worker/pack.py --version "$VER"
             ls -lh Rolithax.Plugin.DaemonExtensions.dll Rolithax.Plugin.DaemonExtensions.zip
-
+            ls -lh Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-*.zip
         - name: 生成发布说明
           script: |
             set -eu
-            CUR_TAG=$(git tag --points-at HEAD | grep -E '^v[0-9]' | sort -V | tail -1 || true)
-            [ -n "$CUR_TAG" ] || CUR_TAG="${CNB_BRANCH:-unknown}"
-            git fetch --tags --force --quiet 2>/dev/null || true
-            # 兜底：tag 未同步到本地时用 HEAD，保证 git log 不会因"未知修订号"整段失败
-            REV="$CUR_TAG"
-            git rev-parse --verify --quiet "${CUR_TAG}^{commit}" > /dev/null || REV=HEAD
-            PREV_TAG=$(git tag --list 'v*' | grep -v "^${CUR_TAG}$" | sort -V | tail -1 || true)
-            echo "当前 tag=$CUR_TAG 上一版本=${PREV_TAG:-<无>}"
+            TAG="${CNB_BRANCH:?缺少当前 Tag}"
+            timeout 60 git fetch --tags --force --quiet 2>/dev/null || true
+            REV="$TAG"
+            git rev-parse --verify --quiet "${TAG}^{commit}" > /dev/null || REV=HEAD
             {
-              echo "# Rolithax Launcher 扩展插件 $CUR_TAG"
+              echo "# Rolithax Launcher 扩展插件 $TAG"
               echo ""
-              if [ -f "release-notes/$CUR_TAG.md" ]; then
-                cat "release-notes/$CUR_TAG.md"
-              elif [ -n "$PREV_TAG" ]; then
-                echo "自 \`$PREV_TAG\` 以来的提交："
-                echo ""
-                git log --no-merges --pretty=format:"- %s" "${PREV_TAG}..${REV}"
+              if [ -f "release-notes/$TAG.md" ]; then
+                cat "release-notes/$TAG.md"
               else
-                echo "> 未能确定上一版本 tag，列出最近 15 条提交。"
-                echo ""
-                git log -n 15 --no-merges --pretty=format:"- %s" "${REV}"
+                PREV=$(git describe --tags --abbrev=0 --exclude '*-Beta' "${TAG}^" 2>/dev/null || true)
+                if [ -z "$PREV" ]; then
+                  PREV=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+                fi
+                if [ -n "$PREV" ]; then
+                  echo "自 \`$PREV\` 以来的提交："
+                  echo ""
+                  git log --no-merges --pretty=format:"- %s" "$PREV..$REV"
+                else
+                  echo "> 未能确定上一版本 tag；请查看仓库提交记录。"
+                fi
               fi
               echo ""
               echo ""
@@ -203,20 +162,83 @@ $:
               echo ""
               echo "| 文件 | 说明 | SHA-256 |"
               echo "| --- | --- | --- |"
-              echo "| \`Rolithax.Plugin.DaemonExtensions.dll\` | 插件本体（含内嵌面板页面），放入 Daemon \`Plugins/\` 安装 | \`$(sha256sum Rolithax.Plugin.DaemonExtensions.dll | awk '{print $1}')\` |"
+              echo "| \`Rolithax.Plugin.DaemonExtensions.dll\` | 插件本体（含内嵌面板前端），放入 Daemon \`Plugins/\` 安装 | \`$(sha256sum Rolithax.Plugin.DaemonExtensions.dll | awk '{print $1}')\` |"
               echo "| \`Rolithax.Plugin.DaemonExtensions.zip\` | DLL + README 压缩包 | \`$(sha256sum Rolithax.Plugin.DaemonExtensions.zip | awk '{print $1}')\` |"
+              for worker in Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-*.zip; do
+                echo "| \`$(basename "$worker")\` | 宿主机任务 Worker（需 .NET 10 运行时） | \`$(sha256sum "$worker" | awk '{print $1}')\` |"
+              done
             } > CNB_RELEASE.md
             cat CNB_RELEASE.md
 
-        - name: 创建 CNB Release
+            # 发布标记：Beta 只标预发布；正式版只有是最高正式版时才占用 latest
+            case "$TAG" in
+              *-Beta) IS_BETA=true ;;
+              *) IS_BETA=false ;;
+            esac
+            if [ "$IS_BETA" = "true" ]; then
+              IS_LATEST=false
+            else
+              latest_stable=$(curl -fsSL "https://cnb.cool/${CNB_REPO_SLUG}/info/refs?service=git-upload-pack" \
+                | grep -oE 'refs/tags/[^ ^]+' | sed -e 's#refs/tags/##' -e 's#\^{}##' \
+                | grep -v -- '-Beta$' | sort -V | tail -1) || true
+              if [ -z "$latest_stable" ]; then
+                latest_stable=$(git tag --list 'v*' | grep -v -- '-Beta$' | sort -V | tail -1) || true
+              fi
+              if [ -z "$latest_stable" ] || [ "$TAG" != "$latest_stable" ]; then
+                IS_LATEST=false
+              else
+                IS_LATEST=true
+              fi
+            fi
+            mkdir -p .cnb-release
+            printf 'IS_BETA=%s\nIS_LATEST=%s\n' "$IS_BETA" "$IS_LATEST" > .cnb-release/release-flags.env
+            cat .cnb-release/release-flags.env
+        - name: 创建 CNB Release（最新正式版）
           type: git:release
+          if: |
+            . "${CNB_BUILD_WORKSPACE:-.}/.cnb-release/release-flags.env"
+            [ "$IS_BETA" = "false" ] && [ "$IS_LATEST" = "true" ]
           options:
             descriptionFromFile: CNB_RELEASE.md
             latest: true
-
+        - name: 创建 CNB Release（历史正式版重建）
+          type: git:release
+          if: |
+            . "${CNB_BUILD_WORKSPACE:-.}/.cnb-release/release-flags.env"
+            [ "$IS_BETA" = "false" ] && [ "$IS_LATEST" = "false" ]
+          options:
+            descriptionFromFile: CNB_RELEASE.md
+            latest: false
+        - name: 创建 CNB Release（预发布）
+          type: git:release
+          if: |
+            . "${CNB_BUILD_WORKSPACE:-.}/.cnb-release/release-flags.env"
+            [ "$IS_BETA" = "true" ]
+          options:
+            descriptionFromFile: CNB_RELEASE.md
+            preRelease: true
+            latest: false
         - name: 上传 Release 附件
           image: cnbcool/attachments:latest
           settings:
             attachments:
               - Rolithax.Plugin.DaemonExtensions.dll
               - Rolithax.Plugin.DaemonExtensions.zip
+              - Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-*.zip
+        - name: 校验 Release 附件可下载
+          script: |
+            set -eu
+            TAG="${CNB_BRANCH:?缺少当前 Tag}"
+            for name in Rolithax.Plugin.DaemonExtensions.dll Rolithax.Plugin.DaemonExtensions.zip; do
+              url="https://cnb.cool/${CNB_REPO_SLUG}/-/releases/download/${TAG}/${name}"
+              code=$(curl -fsSIL -o /dev/null -w '%{http_code}' --max-time 30 "$url" 2>/dev/null || true)
+              [ "$code" = "200" ] || { echo "ERROR: 附件不可下载：$name（HTTP ${code:-无响应}）" >&2; exit 1; }
+              echo "OK $name"
+            done
+            for worker in Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-*.zip; do
+              name=$(basename "$worker")
+              url="https://cnb.cool/${CNB_REPO_SLUG}/-/releases/download/${TAG}/${name}"
+              code=$(curl -fsSIL -o /dev/null -w '%{http_code}' --max-time 30 "$url" 2>/dev/null || true)
+              [ "$code" = "200" ] || { echo "ERROR: 附件不可下载：$name（HTTP ${code:-无响应}）" >&2; exit 1; }
+              echo "OK $name"
+            done

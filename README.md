@@ -6,7 +6,7 @@
 | --- | --- |
 | 插件 ID | `mslx-plugin-rolithax` |
 | 程序集与目录 | `Rolithax.Plugin.DaemonExtensions` |
-| 当前发布 | [v1.2.6](release-notes/v1.2.6.md)（发布构建使用 tag 版本） |
+| 当前发布 | [v1.2.7](release-notes/v1.2.7.md)（发布构建使用 tag 版本） |
 | 最低 MSLX Daemon 版本 | `1.7.3` |
 | Android 包名 | `com.wludy.rolithax.launcher` |
 
@@ -64,10 +64,10 @@ dotnet test ./Rolithax.Plugin.DaemonExtensions.Tests/Rolithax.Plugin.DaemonExten
 
 ## 自动构建
 
-- GitHub Actions 普通分支推送及 PR 执行前端类型检查、前端构建、.NET 构建和回归测试。`main` 推送还会运行打包与 CNB 同步。推送 `v*` tag 时将插件 DLL、插件 ZIP 和各平台的 Worker ZIP 发布到 GitHub Release。
+- GitHub Actions 普通分支推送及 PR 执行前端类型检查、前端构建、.NET 构建和回归测试。`main` 推送还会运行打包与 CNB 同步。推送 `v*` tag 时将插件 DLL、插件 ZIP 和各平台的 Worker ZIP 发布到 GitHub Release；发布构建固定检出 MSLX v1.7.3 源码。
 - 日常开发推送 `dev`，检查成功后可从 `rolithax-plugin-dev` 工件下载开发版 DLL；它不替代正式发布版本。
-- CNB：`main` 推送执行 Release 构建校验；`v*` tag 构建 DLL/ZIP 并发布 CNB Release。
-- 两边构建均从上游检出 MSLX SDK，并验证 DLL 内含 `mslx-plugin-entry.js` 与前端资源。
+- CNB：`main` 推送执行前端类型检查与构建、插件构建、回归测试、Worker 编译和内嵌前端校验；`v*` tag 用固定的 MSLX v1.7.3 源码构建 DLL/ZIP 与四个平台的 Worker ZIP，发布 CNB Release 后逐个校验附件可下载。Beta tag 在 CNB 只标为预发布，不占用 latest。
+- 两个渠道对同一 tag 各自构建，同名产物字节与 SHA-256 不同；安装与校验请以所选渠道 Release 公布的摘要为准。
 
 ## 致谢
 
