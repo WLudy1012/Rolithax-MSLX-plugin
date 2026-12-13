@@ -20,7 +20,7 @@ internal sealed record Preset(string Id, string Title, string Description, strin
     string? Platform = null);
 internal sealed record VersionProbePreset(string Kind, string Target);
 internal sealed record WorkerConfig(string Secret, string ExecutableDirectory, string WorkDirectory, Preset[] Tasks,
-    string? SocketPath = null, uint? DaemonUid = null, string? DaemonSid = null);
+    string? SocketPath = null, uint? DaemonUid = null, string? DaemonSid = null, bool AllowSameAccount = false);
 
 internal sealed class Program
 {
@@ -70,7 +70,7 @@ internal sealed class Program
 
     internal static Preset[] SelectHostTasks(Preset[]? tasks, string platform)
     {
-        if (tasks is null || tasks.Length is 0 or > 96 || tasks.Any(task => task is null || task.Id is null ||
+        if (tasks is null || tasks.Length > 96 || tasks.Any(task => task is null || task.Id is null ||
             !WorkerProtocol.IsTaskId(task.Id) || task.Platform is not (null or "windows" or "linux" or "macos")))
             throw new InvalidDataException("任务 ID 或宿主平台无效");
         foreach (var group in tasks.GroupBy(task => task.Id))
@@ -158,11 +158,23 @@ internal sealed class Program
         var expected = new SecurityIdentifier(config.DaemonSid ?? throw new InvalidDataException("缺少 Daemon 账户 SID"));
         var self = identity.User ?? throw new InvalidOperationException();
         var administrator = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
-        if (administrator || identity.IsSystem || self == expected) throw new InvalidDataException("Worker 需要独立低权限账户");
+        if (config.AllowSameAccount)
+        {
+            // 插件一键部署的兼容模式：Worker 与 Daemon 同账户，由插件负责启动与停止。
+            if (administrator || identity.IsSystem)
+                throw new InvalidDataException("兼容模式要求 Daemon 以普通用户运行");
+            if (self != expected)
+                throw new InvalidDataException("兼容模式要求 Worker 与 Daemon 使用同一账户");
+        }
+        else if (administrator || identity.IsSystem || self == expected)
+        {
+            throw new InvalidDataException("Worker 需要独立低权限账户");
+        }
         var security = new PipeSecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
         security.AddAccessRule(new PipeAccessRule(self, PipeAccessRights.FullControl, AccessControlType.Allow));
-        security.AddAccessRule(new PipeAccessRule(expected, PipeAccessRights.ReadWrite, AccessControlType.Allow));
+        if (!config.AllowSameAccount)
+            security.AddAccessRule(new PipeAccessRule(expected, PipeAccessRights.ReadWrite, AccessControlType.Allow));
         while (true)
         {
             await Connections.WaitAsync(cancellation);
@@ -187,19 +199,29 @@ internal sealed class Program
     private static async Task ListenUnixAsync(WorkerConfig config, byte[] key, CancellationToken cancellation)
     {
         var uid = EffectiveUid();
-        if (uid == 0 || config.DaemonUid is not uint daemonUid || uid == daemonUid)
-            throw new InvalidDataException("Worker 需要独立低权限账户");
-        if (OperatingSystem.IsLinux())
+        if (config.DaemonUid is not uint daemonUid)
+            throw new InvalidDataException("Worker 缺少 Daemon UID");
+        if (config.AllowSameAccount)
         {
-            var status = File.ReadAllLines("/proc/self/status");
-            if (!status.Any(line => line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is ["NoNewPrivs:", "1"]) ||
-                status.Any(line => (line.StartsWith("CapEff:", StringComparison.Ordinal) || line.StartsWith("CapPrm:", StringComparison.Ordinal) ||
-                    line.StartsWith("CapAmb:", StringComparison.Ordinal)) && line.Split(':')[1].Trim().Any(character => character != '0')))
-                throw new InvalidDataException("Worker 需要清空 capability 并启用 NoNewPrivileges");
+            if (uid == 0 || uid != daemonUid)
+                throw new InvalidDataException("兼容模式要求 Daemon 以非 root 用户运行");
         }
-        else if (MacUserUuid(uid, out var user) != 0 || MacGroupUuid("admin", out var admin) != 0 ||
-            MacMembership(ref user, ref admin, out var isAdmin) != 0 || isAdmin != 0)
-            throw new InvalidDataException("Worker 需要独立的非管理员账户");
+        else
+        {
+            if (uid == 0 || uid == daemonUid)
+                throw new InvalidDataException("Worker 需要独立低权限账户");
+            if (OperatingSystem.IsLinux())
+            {
+                var status = File.ReadAllLines("/proc/self/status");
+                if (!status.Any(line => line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is ["NoNewPrivs:", "1"]) ||
+                    status.Any(line => (line.StartsWith("CapEff:", StringComparison.Ordinal) || line.StartsWith("CapPrm:", StringComparison.Ordinal) ||
+                        line.StartsWith("CapAmb:", StringComparison.Ordinal)) && line.Split(':')[1].Trim().Any(character => character != '0')))
+                    throw new InvalidDataException("Worker 需要清空 capability 并启用 NoNewPrivileges");
+            }
+            else if (MacUserUuid(uid, out var user) != 0 || MacGroupUuid("admin", out var admin) != 0 ||
+                MacMembership(ref user, ref admin, out var isAdmin) != 0 || isAdmin != 0)
+                throw new InvalidDataException("Worker 需要独立的非管理员账户");
+        }
         var path = config.SocketPath;
         if (path is null || !Path.IsPathFullyQualified(path) || Path.GetDirectoryName(path) is not { } directory ||
             !LocalDirectory(directory) || (File.GetUnixFileMode(directory) &

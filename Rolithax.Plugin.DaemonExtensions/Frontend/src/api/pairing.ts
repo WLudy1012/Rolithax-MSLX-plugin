@@ -46,3 +46,33 @@ export async function getInstanceOptions(): Promise<{ label: string; value: stri
   const list = await request.get({ url: '/api/instance/list' });
   return (list || []).map((i: any) => ({ label: `${i.name} (#${i.id})`, value: `server:${i.id}` }));
 }
+
+export interface WorkerStatus {
+  deployed: boolean;
+  running: boolean;
+  platform: string;
+  runtime: string;
+  sameAccount: boolean;
+  version?: string | null;
+  root?: string | null;
+  linkPath?: string | null;
+  message: string;
+}
+
+/** 宿主机 Worker 状态（仅管理员） */
+export async function getWorkerStatus(): Promise<WorkerStatus> {
+  return await request.get({ url: `${pairingApi}/worker` });
+}
+
+/** 一键部署/更新 Worker：解压内嵌归档、生成密钥并启动（兼容模式） */
+export async function deployWorker(): Promise<WorkerStatus> {
+  return await request.post({ url: `${pairingApi}/worker/deploy` });
+}
+
+export async function startWorker(): Promise<WorkerStatus> {
+  return await request.post({ url: `${pairingApi}/worker/start` });
+}
+
+export async function stopWorker(): Promise<WorkerStatus> {
+  return await request.post({ url: `${pairingApi}/worker/stop` });
+}

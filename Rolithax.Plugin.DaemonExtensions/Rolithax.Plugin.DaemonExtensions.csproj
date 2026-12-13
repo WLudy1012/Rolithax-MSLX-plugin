@@ -35,6 +35,12 @@
   </Target>
 
   <ItemGroup>
+    <!-- 宿主机 Worker 归档内嵌进插件 DLL，供「一键部署」按当前平台解压并启动 -->
+    <EmbeddedResource Include="dist/Rolithax.Schema.Worker-*.zip"
+                      LogicalName="Rolithax.Plugin.DaemonExtensions.WorkerAssets.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="$(MSLX_SDK_DIR)/MSLX.SDK.csproj" />
   </ItemGroup>
 

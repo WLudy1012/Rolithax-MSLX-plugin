@@ -54,6 +54,7 @@ public sealed class RolithaxPlugin : IPlugin
     private PairingService? _pairing;
     private ServerIconService? _serverIcon;
     private ResourceInstallService? _resourceInstaller;
+    private WorkerDeployment? _workerDeployment;
     private bool _pairingInitialized;
 
     public void OnLoad()
@@ -69,12 +70,16 @@ public sealed class RolithaxPlugin : IPlugin
         // 图标：无状态，仅准备实例
         _serverIcon ??= new ServerIconService();
         _resourceInstaller ??= new ResourceInstallService();
+        // 宿主机 Worker：已一键部署则随 Daemon 一起拉起
+        _workerDeployment ??= new WorkerDeployment();
+        _workerDeployment.EnsureStarted();
     }
 
     public void OnUnload()
     {
         _pairing?.Shutdown();
         _resourceInstaller?.Shutdown();
+        _workerDeployment?.Stop();
         _pairingInitialized = false;
     }
 
@@ -98,7 +103,7 @@ public sealed class RolithaxPlugin : IPlugin
 
         var features = new FeatureSettings();
         FeatureEndpoints.Map(api, features);
-        PairingEndpoints.Map(features.Guard(api.MapGroup("/pair"), "pairing"), _pairing, "");
+        PairingEndpoints.Map(features.Guard(api.MapGroup("/pair"), "pairing"), _pairing, "", _workerDeployment);
         ServerIconEndpoints.Map(features.Guard(api.MapGroup("/icon"), "serverIcon"), _serverIcon, "");
         ResourceInstallEndpoints.Map(features.Guard(api.MapGroup("/resources"), "resourceInstall"), _resourceInstaller, "");
         SchemaEndpoints.Map(api.MapGroup("/schema"), features, pairing);

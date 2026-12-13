@@ -60,7 +60,7 @@ dotnet test ./Rolithax.Plugin.DaemonExtensions.Tests/Rolithax.Plugin.DaemonExten
 
 更换旧插件时先停掉 Daemon，再移除旧版程序集，避免重复注册路由。请保留 `PluginsData/mslx-pair/`、`PluginsData/mslx-icon/` 和 Daemon 用户数据；新版仍读取现有配对配置与图标缓存。
 
-宿主机任务和命令版本检查需要单独部署 Worker。打包脚本为 Windows x64、Linux x64、macOS Intel 和 Apple 芯片生成 ZIP 包，运行时需要 .NET 10。[Worker 部署说明](Rolithax.Schema.Worker/README.md)
+宿主机任务和命令版本检查依赖独立 Worker。插件包内已内嵌 Windows x64、Linux x64、macOS 四个平台的 Worker 归档，管理员可在「Rolithax 中心」的「宿主机 Worker」卡片一键部署（兼容模式：以 Daemon 当前账户运行，隔离性低于独立账户部署）；生产环境仍建议按 [Worker 部署说明](Rolithax.Schema.Worker/README.md) 用独立低权限账户手动安装。手动部署时 Daemon 的 `ROLITHAX_SCHEMA_WORKER_LINK` 优先于插件配置。
 
 ## 自动构建
 

@@ -8,6 +8,7 @@ import type { PairingConfigModel } from '../api/model/pairing';
 import GeneratePairCode from './components/GeneratePairCode.vue';
 import DeviceList from './components/DeviceList.vue';
 import FeatureSettings from './components/FeatureSettings.vue';
+import WorkerPanel from './components/WorkerPanel.vue';
 
 const activeTab = ref('generate');
 const config = ref<PairingConfigModel | null>(null);
@@ -91,6 +92,7 @@ onMounted(loadCenter);
     </template>
     </main>
     <feature-settings v-if="isAdmin" @changed="loadCenter" />
+    <worker-panel v-if="isAdmin" />
     </div>
   </div>
 </template>

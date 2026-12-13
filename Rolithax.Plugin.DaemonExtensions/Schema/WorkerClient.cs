@@ -12,6 +12,12 @@ internal static class WorkerClient
     public static async Task<WorkerReply> RequestAsync(WorkerRequest request, CancellationToken cancellation)
     {
         var configFile = Environment.GetEnvironmentVariable("ROLITHAX_SCHEMA_WORKER_LINK");
+        if (string.IsNullOrEmpty(configFile))
+        {
+            // 插件一键部署会把本机连接配置路径写入插件配置，环境变量仍优先（兼容手动部署）。
+            configFile = global::MSLX.SDK.MSLX.Config.GetPluginConfig("mslx-pair")
+                .ReadConfigKey("workerLink")?.ToString();
+        }
         if (string.IsNullOrEmpty(configFile)) throw new InvalidOperationException("宿主机 Worker 未配置");
         var config = WorkerProtocol.ReadConfig<LinkConfig>(configFile);
         var key = WorkerProtocol.ReadKey(config.Secret);

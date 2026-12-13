@@ -58,6 +58,8 @@ jobs:
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
+      - name: 预生成内嵌 Worker 归档
+        run: python3 ./Rolithax.Schema.Worker/pack.py
       - name: 构建插件
         run: dotnet build ./Rolithax.Plugin.DaemonExtensions/Rolithax.Plugin.DaemonExtensions.csproj -c Release --nologo -p:MSLX_SDK_DIR="$GITHUB_WORKSPACE/MSLX-dev/MSLX.SDK"
       - name: 运行插件回归测试
