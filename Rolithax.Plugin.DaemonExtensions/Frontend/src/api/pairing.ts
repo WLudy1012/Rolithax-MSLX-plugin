@@ -56,6 +56,7 @@ export interface WorkerStatus {
   version?: string | null;
   root?: string | null;
   linkPath?: string | null;
+  logPath?: string | null;
   message: string;
 }
 

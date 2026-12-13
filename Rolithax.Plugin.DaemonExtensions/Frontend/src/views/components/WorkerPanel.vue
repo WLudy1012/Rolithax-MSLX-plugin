@@ -71,6 +71,7 @@ onMounted(load);
       </div>
       <p class="rolithax-muted text-sm m-0 break-all">{{ status.message }}</p>
       <p v-if="status.root" class="rolithax-muted text-xs m-0 break-all">数据目录：{{ status.root }}</p>
+      <p v-if="status.logPath" class="rolithax-muted text-xs m-0 break-all">Worker 日志：{{ status.logPath }}</p>
       <div class="flex flex-wrap gap-2">
         <t-button theme="primary" :loading="busy" :disabled="!canDeploy" @click="run('deploy')">
           {{ status.deployed ? '重新部署 / 更新' : '一键部署 Worker' }}
@@ -80,7 +81,7 @@ onMounted(load);
       </div>
       <p v-if="error" class="text-[var(--td-error-color)] text-sm m-0">{{ error }}</p>
       <p class="rolithax-muted text-xs m-0">
-        兼容模式由插件直接管理 Worker 进程，安全性弱于「独立低权限账户 + 计划任务/systemd」；生产环境建议按 Worker 部署文档手动安装。Worker 任务清单仍由主机管理员在 worker-config.json 中登记。
+        兼容模式由插件直接管理 Worker 进程，并以 Daemon 当前账户运行（可能是管理员/SYSTEM），安全性弱于「独立低权限账户 + 计划任务/systemd」；生产环境建议按 Worker 部署文档手动安装。Worker 任务清单仍由主机管理员在 worker-config.json 中登记。
       </p>
     </template>
   </section>
