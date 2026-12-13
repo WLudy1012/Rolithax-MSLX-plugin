@@ -31,7 +31,8 @@ public static class PairingEndpoints
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    public static void Map(IEndpointRouteBuilder endpoints, PairingService service, string prefix)
+    public static void Map(IEndpointRouteBuilder endpoints, PairingService service, string prefix,
+        Schema.WorkerDeployment? workerDeployment = null)
     {
         var group = endpoints.MapGroup(prefix);
 
@@ -99,6 +100,32 @@ public static class PairingEndpoints
             var (code, message, data) = service.Revoke(deviceId);
             await WriteAsync(ctx, code, message, data);
         }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
+
+        if (workerDeployment is not null)
+        {
+            group.MapGet("/worker", async (HttpContext ctx) =>
+            {
+                await WriteAsync(ctx, 200, "ok", workerDeployment.GetStatus());
+            }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
+
+            group.MapPost("/worker/deploy", async (HttpContext ctx) =>
+            {
+                var (ok, message, status) = await Task.Run(workerDeployment.Deploy);
+                await WriteAsync(ctx, ok ? 200 : 500, message, status);
+            }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
+
+            group.MapPost("/worker/start", async (HttpContext ctx) =>
+            {
+                var (ok, message) = await Task.Run(workerDeployment.Start);
+                await WriteAsync(ctx, ok ? 200 : 500, message, workerDeployment.GetStatus());
+            }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
+
+            group.MapPost("/worker/stop", async (HttpContext ctx) =>
+            {
+                var (ok, message) = await Task.Run(workerDeployment.Stop);
+                await WriteAsync(ctx, ok ? 200 : 500, message, workerDeployment.GetStatus());
+            }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
+        }
     }
 
     private static UserInfo? GetCurrentUser(HttpContext ctx)

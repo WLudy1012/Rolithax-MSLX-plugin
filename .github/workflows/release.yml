@@ -38,6 +38,12 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: 预生成内嵌 Worker 归档
+        shell: pwsh
+        run: |
+          python ./Rolithax.Schema.Worker/pack.py
+          if ($LASTEXITCODE -ne 0) { throw 'Worker packaging failed' }
+
       - name: 运行回归测试
         shell: pwsh
         run: |
@@ -49,11 +55,8 @@ jobs:
         run: |
           # tag 触发时注入 tag 版本；手动构建沿用 csproj 版本，保持程序集与插件元数据一致。
           $ver = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '' }
+          # pack.ps1 会先发布各平台 Worker 并内嵌进插件 DLL，再打包插件。
           ./Rolithax.Plugin.DaemonExtensions/pack.ps1 -SdkDir "$env:GITHUB_WORKSPACE/MSLX-dev/MSLX.SDK" -Version $ver
-          $workerArgs = @()
-          if ($ver) { $workerArgs += @('--version', $ver) }
-          python ./Rolithax.Schema.Worker/pack.py @workerArgs
-          if ($LASTEXITCODE -ne 0) { throw 'Worker packaging failed' }
 
       - name: 上传插件构建产物
         uses: actions/upload-artifact@v7

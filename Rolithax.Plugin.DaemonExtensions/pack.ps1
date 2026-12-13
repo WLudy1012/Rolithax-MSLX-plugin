@@ -28,7 +28,15 @@ if ($BuildFrontend) {
 if (-not (Test-Path $feEntry)) { throw "Frontend output missing: $feEntry" }
 if (-not (Test-Path $feIcon)) { throw "Plugin icon missing: $feIcon" }
 
-Write-Host '[1/3] Building plugin (Release; embedded Frontend/dist)...'
+Write-Host '[1/4] Publishing Worker archives (embedded into plugin)...'
+$workerPack = Join-Path (Split-Path $root -Parent) 'Rolithax.Schema.Worker\pack.py'
+if (-not (Test-Path $workerPack)) { throw "Worker pack script missing: $workerPack" }
+$workerArgs = @($workerPack, '--output', (Join-Path $root 'dist'))
+if ($Version) { $workerArgs += @('--version', $Version) }
+python @workerArgs
+if ($LASTEXITCODE -ne 0) { throw 'Worker packaging failed' }
+
+Write-Host '[2/4] Building plugin (Release; embedded Frontend/dist + Worker archives)...'
 $buildArgs = @($proj, '-c', 'Release', '--nologo')
 if ($SdkDir) { $buildArgs += "-p:MSLX_SDK_DIR=$SdkDir" }
 if ($Version) { $buildArgs += "-p:Version=$Version" }

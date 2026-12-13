@@ -46,6 +46,7 @@ main:
         - name: 构建插件并运行回归测试
           script: |
             set -eu
+            python3 Rolithax.Schema.Worker/pack.py
             dotnet build Rolithax.Plugin.DaemonExtensions/Rolithax.Plugin.DaemonExtensions.csproj \
               -c Release --nologo -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK"
             dotnet test Rolithax.Plugin.DaemonExtensions.Tests/Rolithax.Plugin.DaemonExtensions.Tests.csproj \
@@ -104,6 +105,9 @@ main:
             esac
             VER="${TAG#v}"
             echo "tag=$TAG version=$VER"
+            # 先发布 Worker 归档：插件构建会把它们作为资源内嵌，供一键部署使用
+            python3 Rolithax.Schema.Worker/pack.py --version "$VER"
+            ls -lh Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-*.zip
             dotnet build Rolithax.Plugin.DaemonExtensions/Rolithax.Plugin.DaemonExtensions.csproj \
               -c Release --nologo \
               -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK" \
@@ -127,8 +131,7 @@ main:
             # 与 pack.ps1 对齐：README 放在 ZIP 根目录（zip -j 去掉临时目录前缀）
             cp Rolithax.Plugin.DaemonExtensions/README.md .cnb-release/README.md
             zip -q -j Rolithax.Plugin.DaemonExtensions.zip Rolithax.Plugin.DaemonExtensions.dll .cnb-release/README.md
-            # Worker 压缩包沿用仓库内 pack.py 的平台清单（当前版本为 win-x64/linux-x64，较新版本含 macOS）
-            python3 Rolithax.Schema.Worker/pack.py --version "$VER"
+            # Worker 压缩包已在构建插件前生成并内嵌；这里只校验与列出
             ls -lh Rolithax.Plugin.DaemonExtensions.dll Rolithax.Plugin.DaemonExtensions.zip
             ls -lh Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Schema.Worker-*.zip
         - name: 生成发布说明
