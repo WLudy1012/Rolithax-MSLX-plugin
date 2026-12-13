@@ -36,14 +36,56 @@ public sealed class WorkerDeployment
         string? Version,
         string? Root,
         string? LinkPath,
+        string? LogPath,
         string Message);
+
+    private static string AccountNote()
+    {
+        if (!OperatingSystem.IsWindows()) return string.Empty;
+        using var identity = WindowsIdentity.GetCurrent();
+        if (identity.IsSystem) return " Daemon 以 SYSTEM 运行，Worker 也会继承该账户。";
+        try
+        {
+            if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
+                return " Daemon 以管理员权限运行，Worker 也会继承管理员权限。";
+        }
+        catch
+        {
+            // 无法判断角色时忽略
+        }
+        return string.Empty;
+    }
 
     private static IPluginConfigBridge Config => global::MSLX.SDK.MSLX.Config.GetPluginConfig(ConfigId);
 
     /// <summary>测试用：覆盖部署根目录，避免写共享临时目录。</summary>
     internal static string? RootOverride { get; set; }
 
-    private static string Root => RootOverride ?? Path.Combine(Config.GetDataPath(), "worker");
+    private static string Root => RootOverride ?? DefaultRoot();
+
+    /// <summary>
+    /// 默认放在插件数据目录。若该路径本身或祖先含重解析点（例如 OneDrive/符号链接目录），
+    /// Worker 会拒绝这种本地目录，此时回退到用户本地应用数据目录，避免一键部署必然失败。
+    /// </summary>
+    private static string DefaultRoot()
+    {
+        var preferred = Path.Combine(Config.GetDataPath(), "worker");
+        if (!OperatingSystem.IsWindows() || !HasReparseAncestor(preferred)) return preferred;
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return Path.Combine(local, "RolithaxLauncher", "worker");
+    }
+
+    private static bool HasReparseAncestor(string path)
+    {
+        for (var current = Path.GetFullPath(path); !string.IsNullOrEmpty(current); current = Path.GetDirectoryName(current))
+        {
+            if (Directory.Exists(current) &&
+                (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                return true;
+            if (Path.GetPathRoot(current)?.Equals(current, StringComparison.OrdinalIgnoreCase) == true) break;
+        }
+        return false;
+    }
     private static string AppDir => Path.Combine(Root, "app");
     private static string ExecutableDir => Path.Combine(Root, "executables");
     private static string WorkDir => Path.Combine(Root, "work");
@@ -67,8 +109,10 @@ public sealed class WorkerDeployment
             : running
                 ? "Worker 正在运行。宿主机任务仍需在 worker-config.json 中登记后重启 Worker。"
                 : "Worker 已部署但当前未运行，可点击启动。";
+        message += AccountNote();
         return new Status(deployed, running, OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "macOS" : "Linux",
-            runtime, true, marker?.Version, deployed ? Root : null, deployed ? LinkFile : null, message);
+            runtime, true, marker?.Version, deployed ? Root : null, deployed ? LinkFile : null,
+            deployed ? LogFile : null, message);
     }
 
     public (bool Ok, string Message, Status Status) Deploy()

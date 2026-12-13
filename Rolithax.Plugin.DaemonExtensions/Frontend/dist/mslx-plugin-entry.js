@@ -1,4 +1,4 @@
-(function(){"use strict";try{if(typeof document<"u"){var a=document.createElement("style");a.appendChild(document.createTextNode(".rolithax-title{color:var(--td-text-color-primary)}.rolithax-muted{color:var(--td-text-color-secondary)}.rolithax-placeholder{color:var(--td-text-color-placeholder)}@keyframes t-spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}.t-icon{display:inline-block;vertical-align:middle;width:1em;height:1em}.t-icon:before{font-family:unset}.t-icon-loading{animation:t-spin 1s linear infinite}.t-icon.t-size-s,i.t-size-s{font-size:14px}.t-icon.t-size-m,i.t-size-m{font-size:16px}.t-icon.t-size-l,i.t-size-l{font-size:18px}.pairing-card[data-v-26424039]{container-type:inline-size}.pairing-layout[data-v-26424039]{display:flex;flex-direction:column;gap:24px}.rolithax-qr-col[data-v-26424039]{width:100%}.rolithax-qr-box[data-v-26424039]{display:flex;width:240px;height:240px;background:#fff}.rolithax-qr-mask[data-v-26424039]{position:absolute;inset:0;background:#000000b3;color:#fff}.rolithax-expired[data-v-26424039]{color:var(--td-error-color)}.rolithax-copy-field[data-v-26424039]{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--td-component-border);border-radius:6px;background:var(--td-bg-color-secondarycontainer);color:var(--td-text-color-primary);font-family:monospace}@container (min-width: 650px){.pairing-layout[data-v-26424039]{flex-direction:row}.rolithax-qr-col[data-v-26424039]{width:260px}}.absolute[data-v-26424039]{position:absolute}.fixed[data-v-26424039]{position:fixed}.relative[data-v-26424039]{position:relative}.m-0[data-v-26424039]{margin:0}.h-5[data-v-26424039]{height:1.25rem}.min-w-0[data-v-26424039]{min-width:0}.w-1\\.5[data-v-26424039]{width:.375rem}.w-full[data-v-26424039]{width:100%}.flex[data-v-26424039]{display:flex}.flex-1[data-v-26424039]{flex:1 1 0%}.shrink-0[data-v-26424039]{flex-shrink:0}.flex-col[data-v-26424039]{flex-direction:column}.items-center[data-v-26424039]{align-items:center}.self-start[data-v-26424039]{align-self:flex-start}.justify-center[data-v-26424039]{justify-content:center}.gap-1[data-v-26424039]{gap:.25rem}.gap-2[data-v-26424039]{gap:.5rem}.gap-3[data-v-26424039]{gap:.75rem}.gap-4[data-v-26424039]{gap:1rem}.gap-5[data-v-26424039]{gap:1.25rem}.overflow-hidden[data-v-26424039]{overflow:hidden}.border[data-v-26424039]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-26424039]{border-color:var(--td-component-border)}.rounded-2xl[data-v-26424039]{border-radius:1rem}.rounded-full[data-v-26424039]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-26424039]{background-color:var(--color-primary)}.p-5[data-v-26424039]{padding:1.25rem}.px-6[data-v-26424039]{padding-left:1.5rem;padding-right:1.5rem}.text-center[data-v-26424039]{text-align:center}.text-left[data-v-26424039]{text-align:left}.text-base[data-v-26424039]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-26424039]{font-size:.875rem;line-height:1.25rem}.text-xs[data-v-26424039]{font-size:.75rem;line-height:1rem}.font-bold[data-v-26424039]{font-weight:700}.tracking-widest[data-v-26424039]{letter-spacing:.1em}.font-mono[data-v-26424039]{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.shadow-sm[data-v-26424039]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.\\@container[data-v-26424039]{container-type:inline-size}@media(min-width:640px){.sm\\:p-6[data-v-26424039]{padding:1.5rem}}@media(min-width:768px){.md\\:flex-row[data-v-26424039]{flex-direction:row}}.fixed[data-v-89157c85]{position:fixed}.relative[data-v-89157c85]{position:relative}.m-0[data-v-89157c85]{margin:0}.h-5[data-v-89157c85]{height:1.25rem}.min-w-0[data-v-89157c85]{min-width:0}.w-1\\.5[data-v-89157c85]{width:.375rem}.w-full[data-v-89157c85]{width:100%}.flex[data-v-89157c85]{display:flex}.flex-col[data-v-89157c85]{flex-direction:column}.flex-wrap[data-v-89157c85]{flex-wrap:wrap}.items-center[data-v-89157c85]{align-items:center}.justify-between[data-v-89157c85]{justify-content:space-between}.gap-2[data-v-89157c85]{gap:.5rem}.gap-3[data-v-89157c85]{gap:.75rem}.gap-4[data-v-89157c85]{gap:1rem}.gap-5[data-v-89157c85]{gap:1.25rem}.overflow-x-auto[data-v-89157c85]{overflow-x:auto}.border[data-v-89157c85]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-89157c85]{border-color:var(--td-component-border)}.rounded-2xl[data-v-89157c85]{border-radius:1rem}.rounded-full[data-v-89157c85]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-89157c85]{background-color:var(--color-primary)}.p-5[data-v-89157c85]{padding:1.25rem}.text-base[data-v-89157c85]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-89157c85]{font-size:.875rem;line-height:1.25rem}.font-bold[data-v-89157c85]{font-weight:700}.shadow-sm[data-v-89157c85]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}@media(min-width:640px){.sm\\:p-6[data-v-89157c85]{padding:1.5rem}}.feature-row[data-v-e104453c]{padding:16px 0;border-top:1px solid var(--td-component-border)}.feature-row[data-v-e104453c]:last-child{padding-bottom:0}.relative[data-v-e104453c]{position:relative}.m-0[data-v-e104453c]{margin:0}.mb-0[data-v-e104453c]{margin-bottom:0}.mt-1[data-v-e104453c]{margin-top:.25rem}.mt-2[data-v-e104453c]{margin-top:.5rem}.h-5[data-v-e104453c]{height:1.25rem}.min-w-0[data-v-e104453c]{min-width:0}.w-1\\.5[data-v-e104453c]{width:.375rem}.flex[data-v-e104453c]{display:flex}.flex-col[data-v-e104453c]{flex-direction:column}.items-center[data-v-e104453c]{align-items:center}.justify-between[data-v-e104453c]{justify-content:space-between}.gap-3[data-v-e104453c]{gap:.75rem}.gap-4[data-v-e104453c]{gap:1rem}.gap-5[data-v-e104453c]{gap:1.25rem}.border[data-v-e104453c]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-e104453c]{border-color:var(--td-component-border)}.rounded-2xl[data-v-e104453c]{border-radius:1rem}.rounded-full[data-v-e104453c]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-e104453c]{background-color:var(--color-primary)}.p-5[data-v-e104453c]{padding:1.25rem}.text-base[data-v-e104453c]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-e104453c]{font-size:.875rem;line-height:1.25rem}.text-\\[var\\(--td-error-color\\)\\][data-v-e104453c]{color:var(--td-error-color)}.font-bold[data-v-e104453c]{font-weight:700}.font-medium[data-v-e104453c]{font-weight:500}.shadow-sm[data-v-e104453c]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}@media(min-width:640px){.sm\\:p-6[data-v-e104453c]{padding:1.5rem}}.relative[data-v-7bff5980]{position:relative}.m-0[data-v-7bff5980]{margin:0}.mb-0[data-v-7bff5980]{margin-bottom:0}.mt-2[data-v-7bff5980]{margin-top:.5rem}.h-5[data-v-7bff5980]{height:1.25rem}.w-1\\.5[data-v-7bff5980]{width:.375rem}.flex[data-v-7bff5980]{display:flex}.flex-col[data-v-7bff5980]{flex-direction:column}.flex-wrap[data-v-7bff5980]{flex-wrap:wrap}.items-center[data-v-7bff5980]{align-items:center}.gap-2[data-v-7bff5980]{gap:.5rem}.gap-3[data-v-7bff5980]{gap:.75rem}.gap-5[data-v-7bff5980]{gap:1.25rem}.gap-x-6[data-v-7bff5980]{column-gap:1.5rem}.gap-y-2[data-v-7bff5980]{row-gap:.5rem}.break-all[data-v-7bff5980]{word-break:break-all}.border[data-v-7bff5980]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-7bff5980]{border-color:var(--td-component-border)}.rounded-2xl[data-v-7bff5980]{border-radius:1rem}.rounded-full[data-v-7bff5980]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-7bff5980]{background-color:var(--color-primary)}.p-5[data-v-7bff5980]{padding:1.25rem}.text-base[data-v-7bff5980]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-7bff5980]{font-size:.875rem;line-height:1.25rem}.text-xs[data-v-7bff5980]{font-size:.75rem;line-height:1rem}.text-\\[var\\(--td-error-color\\)\\][data-v-7bff5980]{color:var(--td-error-color)}.text-\\[var\\(--td-success-color\\)\\][data-v-7bff5980]{color:var(--td-success-color)}.text-\\[var\\(--td-warning-color\\)\\][data-v-7bff5980]{color:var(--td-warning-color)}.font-bold[data-v-7bff5980]{font-weight:700}.shadow-sm[data-v-7bff5980]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.outline[data-v-7bff5980]{outline-style:solid}@media(min-width:640px){.sm\\:p-6[data-v-7bff5980]{padding:1.5rem}}@unocss;.rolithax-page[data-v-c477ed01]{color:var(--td-text-color-primary);padding-bottom:8px;min-width:0}.rolithax-content[data-v-c477ed01]{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}.rolithax-main[data-v-c477ed01]{min-width:0}@media(min-width:1100px){.rolithax-content[data-v-c477ed01]:not(.rolithax-content-wide){grid-template-columns:minmax(0,1fr) minmax(280px,340px)}}.rolithax-error[data-v-c477ed01]{color:var(--td-error-color)}.rolithax-fade-enter-active[data-v-c477ed01],.rolithax-fade-leave-active[data-v-c477ed01]{transition:opacity .2s ease,transform .2s ease}.rolithax-fade-enter-from[data-v-c477ed01],.rolithax-fade-leave-to[data-v-c477ed01]{opacity:0;transform:translateY(10px)}.relative[data-v-c477ed01]{position:relative}.grid[data-v-c477ed01]{display:grid}.m-0[data-v-c477ed01]{margin:0}.mb-0[data-v-c477ed01]{margin-bottom:0}.mt-1[data-v-c477ed01]{margin-top:.25rem}.h-10[data-v-c477ed01]{height:2.5rem}.w-10[data-v-c477ed01]{width:2.5rem}.flex[data-v-c477ed01]{display:flex}.flex-col[data-v-c477ed01]{flex-direction:column}.transform[data-v-c477ed01]{transform:translate(var(--un-translate-x)) translateY(var(--un-translate-y)) translateZ(var(--un-translate-z)) rotate(var(--un-rotate)) rotateX(var(--un-rotate-x)) rotateY(var(--un-rotate-y)) rotate(var(--un-rotate-z)) skew(var(--un-skew-x)) skewY(var(--un-skew-y)) scaleX(var(--un-scale-x)) scaleY(var(--un-scale-y)) scaleZ(var(--un-scale-z))}.items-center[data-v-c477ed01]{align-items:center}.self-start[data-v-c477ed01]{align-self:flex-start}.justify-between[data-v-c477ed01]{justify-content:space-between}.gap-1[data-v-c477ed01]{gap:.25rem}.gap-3[data-v-c477ed01]{gap:.75rem}.gap-4[data-v-c477ed01]{gap:1rem}.gap-5[data-v-c477ed01]{gap:1.25rem}.border[data-v-c477ed01]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-c477ed01]{border-color:var(--td-component-border)}.rounded-2xl[data-v-c477ed01]{border-radius:1rem}.object-contain[data-v-c477ed01]{object-fit:contain}.p-5[data-v-c477ed01]{padding:1.25rem}.text-lg[data-v-c477ed01]{font-size:1.125rem;line-height:1.75rem}.text-sm[data-v-c477ed01]{font-size:.875rem;line-height:1.25rem}.font-bold[data-v-c477ed01]{font-weight:700}.shadow-sm[data-v-c477ed01]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.transition[data-v-c477ed01]{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease[data-v-c477ed01]{transition-timing-function:cubic-bezier(.4,0,.2,1)}@media(min-width:640px){.sm\\:flex-row[data-v-c477ed01]{flex-direction:row}.sm\\:items-center[data-v-c477ed01]{align-items:center}.sm\\:p-6[data-v-c477ed01]{padding:1.5rem}}@media(min-width:1280px){.xl\\:self-auto[data-v-c477ed01]{align-self:auto}}")),document.head.appendChild(a)}}catch(t){console.error("vite-plugin-css-injected-by-js",t)}})();
+(function(){"use strict";try{if(typeof document<"u"){var a=document.createElement("style");a.appendChild(document.createTextNode(".rolithax-title{color:var(--td-text-color-primary)}.rolithax-muted{color:var(--td-text-color-secondary)}.rolithax-placeholder{color:var(--td-text-color-placeholder)}@keyframes t-spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}.t-icon{display:inline-block;vertical-align:middle;width:1em;height:1em}.t-icon:before{font-family:unset}.t-icon-loading{animation:t-spin 1s linear infinite}.t-icon.t-size-s,i.t-size-s{font-size:14px}.t-icon.t-size-m,i.t-size-m{font-size:16px}.t-icon.t-size-l,i.t-size-l{font-size:18px}.pairing-card[data-v-26424039]{container-type:inline-size}.pairing-layout[data-v-26424039]{display:flex;flex-direction:column;gap:24px}.rolithax-qr-col[data-v-26424039]{width:100%}.rolithax-qr-box[data-v-26424039]{display:flex;width:240px;height:240px;background:#fff}.rolithax-qr-mask[data-v-26424039]{position:absolute;inset:0;background:#000000b3;color:#fff}.rolithax-expired[data-v-26424039]{color:var(--td-error-color)}.rolithax-copy-field[data-v-26424039]{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--td-component-border);border-radius:6px;background:var(--td-bg-color-secondarycontainer);color:var(--td-text-color-primary);font-family:monospace}@container (min-width: 650px){.pairing-layout[data-v-26424039]{flex-direction:row}.rolithax-qr-col[data-v-26424039]{width:260px}}.absolute[data-v-26424039]{position:absolute}.fixed[data-v-26424039]{position:fixed}.relative[data-v-26424039]{position:relative}.m-0[data-v-26424039]{margin:0}.h-5[data-v-26424039]{height:1.25rem}.min-w-0[data-v-26424039]{min-width:0}.w-1\\.5[data-v-26424039]{width:.375rem}.w-full[data-v-26424039]{width:100%}.flex[data-v-26424039]{display:flex}.flex-1[data-v-26424039]{flex:1 1 0%}.shrink-0[data-v-26424039]{flex-shrink:0}.flex-col[data-v-26424039]{flex-direction:column}.items-center[data-v-26424039]{align-items:center}.self-start[data-v-26424039]{align-self:flex-start}.justify-center[data-v-26424039]{justify-content:center}.gap-1[data-v-26424039]{gap:.25rem}.gap-2[data-v-26424039]{gap:.5rem}.gap-3[data-v-26424039]{gap:.75rem}.gap-4[data-v-26424039]{gap:1rem}.gap-5[data-v-26424039]{gap:1.25rem}.overflow-hidden[data-v-26424039]{overflow:hidden}.border[data-v-26424039]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-26424039]{border-color:var(--td-component-border)}.rounded-2xl[data-v-26424039]{border-radius:1rem}.rounded-full[data-v-26424039]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-26424039]{background-color:var(--color-primary)}.p-5[data-v-26424039]{padding:1.25rem}.px-6[data-v-26424039]{padding-left:1.5rem;padding-right:1.5rem}.text-center[data-v-26424039]{text-align:center}.text-left[data-v-26424039]{text-align:left}.text-base[data-v-26424039]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-26424039]{font-size:.875rem;line-height:1.25rem}.text-xs[data-v-26424039]{font-size:.75rem;line-height:1rem}.font-bold[data-v-26424039]{font-weight:700}.tracking-widest[data-v-26424039]{letter-spacing:.1em}.font-mono[data-v-26424039]{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.shadow-sm[data-v-26424039]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.\\@container[data-v-26424039]{container-type:inline-size}@media(min-width:640px){.sm\\:p-6[data-v-26424039]{padding:1.5rem}}@media(min-width:768px){.md\\:flex-row[data-v-26424039]{flex-direction:row}}.fixed[data-v-89157c85]{position:fixed}.relative[data-v-89157c85]{position:relative}.m-0[data-v-89157c85]{margin:0}.h-5[data-v-89157c85]{height:1.25rem}.min-w-0[data-v-89157c85]{min-width:0}.w-1\\.5[data-v-89157c85]{width:.375rem}.w-full[data-v-89157c85]{width:100%}.flex[data-v-89157c85]{display:flex}.flex-col[data-v-89157c85]{flex-direction:column}.flex-wrap[data-v-89157c85]{flex-wrap:wrap}.items-center[data-v-89157c85]{align-items:center}.justify-between[data-v-89157c85]{justify-content:space-between}.gap-2[data-v-89157c85]{gap:.5rem}.gap-3[data-v-89157c85]{gap:.75rem}.gap-4[data-v-89157c85]{gap:1rem}.gap-5[data-v-89157c85]{gap:1.25rem}.overflow-x-auto[data-v-89157c85]{overflow-x:auto}.border[data-v-89157c85]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-89157c85]{border-color:var(--td-component-border)}.rounded-2xl[data-v-89157c85]{border-radius:1rem}.rounded-full[data-v-89157c85]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-89157c85]{background-color:var(--color-primary)}.p-5[data-v-89157c85]{padding:1.25rem}.text-base[data-v-89157c85]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-89157c85]{font-size:.875rem;line-height:1.25rem}.font-bold[data-v-89157c85]{font-weight:700}.shadow-sm[data-v-89157c85]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}@media(min-width:640px){.sm\\:p-6[data-v-89157c85]{padding:1.5rem}}.feature-row[data-v-e104453c]{padding:16px 0;border-top:1px solid var(--td-component-border)}.feature-row[data-v-e104453c]:last-child{padding-bottom:0}.relative[data-v-e104453c]{position:relative}.m-0[data-v-e104453c]{margin:0}.mb-0[data-v-e104453c]{margin-bottom:0}.mt-1[data-v-e104453c]{margin-top:.25rem}.mt-2[data-v-e104453c]{margin-top:.5rem}.h-5[data-v-e104453c]{height:1.25rem}.min-w-0[data-v-e104453c]{min-width:0}.w-1\\.5[data-v-e104453c]{width:.375rem}.flex[data-v-e104453c]{display:flex}.flex-col[data-v-e104453c]{flex-direction:column}.items-center[data-v-e104453c]{align-items:center}.justify-between[data-v-e104453c]{justify-content:space-between}.gap-3[data-v-e104453c]{gap:.75rem}.gap-4[data-v-e104453c]{gap:1rem}.gap-5[data-v-e104453c]{gap:1.25rem}.border[data-v-e104453c]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-e104453c]{border-color:var(--td-component-border)}.rounded-2xl[data-v-e104453c]{border-radius:1rem}.rounded-full[data-v-e104453c]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-e104453c]{background-color:var(--color-primary)}.p-5[data-v-e104453c]{padding:1.25rem}.text-base[data-v-e104453c]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-e104453c]{font-size:.875rem;line-height:1.25rem}.text-\\[var\\(--td-error-color\\)\\][data-v-e104453c]{color:var(--td-error-color)}.font-bold[data-v-e104453c]{font-weight:700}.font-medium[data-v-e104453c]{font-weight:500}.shadow-sm[data-v-e104453c]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}@media(min-width:640px){.sm\\:p-6[data-v-e104453c]{padding:1.5rem}}.relative[data-v-cc3ac179]{position:relative}.m-0[data-v-cc3ac179]{margin:0}.mb-0[data-v-cc3ac179]{margin-bottom:0}.mt-2[data-v-cc3ac179]{margin-top:.5rem}.h-5[data-v-cc3ac179]{height:1.25rem}.w-1\\.5[data-v-cc3ac179]{width:.375rem}.flex[data-v-cc3ac179]{display:flex}.flex-col[data-v-cc3ac179]{flex-direction:column}.flex-wrap[data-v-cc3ac179]{flex-wrap:wrap}.items-center[data-v-cc3ac179]{align-items:center}.gap-2[data-v-cc3ac179]{gap:.5rem}.gap-3[data-v-cc3ac179]{gap:.75rem}.gap-5[data-v-cc3ac179]{gap:1.25rem}.gap-x-6[data-v-cc3ac179]{column-gap:1.5rem}.gap-y-2[data-v-cc3ac179]{row-gap:.5rem}.break-all[data-v-cc3ac179]{word-break:break-all}.border[data-v-cc3ac179]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-cc3ac179]{border-color:var(--td-component-border)}.rounded-2xl[data-v-cc3ac179]{border-radius:1rem}.rounded-full[data-v-cc3ac179]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-cc3ac179]{background-color:var(--color-primary)}.p-5[data-v-cc3ac179]{padding:1.25rem}.text-base[data-v-cc3ac179]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-cc3ac179]{font-size:.875rem;line-height:1.25rem}.text-xs[data-v-cc3ac179]{font-size:.75rem;line-height:1rem}.text-\\[var\\(--td-error-color\\)\\][data-v-cc3ac179]{color:var(--td-error-color)}.text-\\[var\\(--td-success-color\\)\\][data-v-cc3ac179]{color:var(--td-success-color)}.text-\\[var\\(--td-warning-color\\)\\][data-v-cc3ac179]{color:var(--td-warning-color)}.font-bold[data-v-cc3ac179]{font-weight:700}.shadow-sm[data-v-cc3ac179]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.outline[data-v-cc3ac179]{outline-style:solid}@media(min-width:640px){.sm\\:p-6[data-v-cc3ac179]{padding:1.5rem}}@unocss;.rolithax-page[data-v-c477ed01]{color:var(--td-text-color-primary);padding-bottom:8px;min-width:0}.rolithax-content[data-v-c477ed01]{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}.rolithax-main[data-v-c477ed01]{min-width:0}@media(min-width:1100px){.rolithax-content[data-v-c477ed01]:not(.rolithax-content-wide){grid-template-columns:minmax(0,1fr) minmax(280px,340px)}}.rolithax-error[data-v-c477ed01]{color:var(--td-error-color)}.rolithax-fade-enter-active[data-v-c477ed01],.rolithax-fade-leave-active[data-v-c477ed01]{transition:opacity .2s ease,transform .2s ease}.rolithax-fade-enter-from[data-v-c477ed01],.rolithax-fade-leave-to[data-v-c477ed01]{opacity:0;transform:translateY(10px)}.relative[data-v-c477ed01]{position:relative}.grid[data-v-c477ed01]{display:grid}.m-0[data-v-c477ed01]{margin:0}.mb-0[data-v-c477ed01]{margin-bottom:0}.mt-1[data-v-c477ed01]{margin-top:.25rem}.h-10[data-v-c477ed01]{height:2.5rem}.w-10[data-v-c477ed01]{width:2.5rem}.flex[data-v-c477ed01]{display:flex}.flex-col[data-v-c477ed01]{flex-direction:column}.transform[data-v-c477ed01]{transform:translate(var(--un-translate-x)) translateY(var(--un-translate-y)) translateZ(var(--un-translate-z)) rotate(var(--un-rotate)) rotateX(var(--un-rotate-x)) rotateY(var(--un-rotate-y)) rotate(var(--un-rotate-z)) skew(var(--un-skew-x)) skewY(var(--un-skew-y)) scaleX(var(--un-scale-x)) scaleY(var(--un-scale-y)) scaleZ(var(--un-scale-z))}.items-center[data-v-c477ed01]{align-items:center}.self-start[data-v-c477ed01]{align-self:flex-start}.justify-between[data-v-c477ed01]{justify-content:space-between}.gap-1[data-v-c477ed01]{gap:.25rem}.gap-3[data-v-c477ed01]{gap:.75rem}.gap-4[data-v-c477ed01]{gap:1rem}.gap-5[data-v-c477ed01]{gap:1.25rem}.border[data-v-c477ed01]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-c477ed01]{border-color:var(--td-component-border)}.rounded-2xl[data-v-c477ed01]{border-radius:1rem}.object-contain[data-v-c477ed01]{object-fit:contain}.p-5[data-v-c477ed01]{padding:1.25rem}.text-lg[data-v-c477ed01]{font-size:1.125rem;line-height:1.75rem}.text-sm[data-v-c477ed01]{font-size:.875rem;line-height:1.25rem}.font-bold[data-v-c477ed01]{font-weight:700}.shadow-sm[data-v-c477ed01]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.transition[data-v-c477ed01]{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease[data-v-c477ed01]{transition-timing-function:cubic-bezier(.4,0,.2,1)}@media(min-width:640px){.sm\\:flex-row[data-v-c477ed01]{flex-direction:row}.sm\\:items-center[data-v-c477ed01]{align-items:center}.sm\\:p-6[data-v-c477ed01]{padding:1.5rem}}@media(min-width:1280px){.xl\\:self-auto[data-v-c477ed01]{align-self:auto}}")),document.head.appendChild(a)}}catch(t){console.error("vite-plugin-css-injected-by-js",t)}})();
 function xe(t) {
   return t && t.__esModule && Object.prototype.hasOwnProperty.call(t, "default") ? t.default : t;
 }
@@ -9,48 +9,48 @@ function be() {
 var e = be();
 function U(t) {
   "@babel/helpers - typeof";
-  return U = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(i) {
-    return typeof i;
-  } : function(i) {
-    return i && typeof Symbol == "function" && i.constructor === Symbol && i !== Symbol.prototype ? "symbol" : typeof i;
+  return U = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(l) {
+    return typeof l;
+  } : function(l) {
+    return l && typeof Symbol == "function" && l.constructor === Symbol && l !== Symbol.prototype ? "symbol" : typeof l;
   }, U(t);
 }
-function Ee(t, i) {
+function Ee(t, l) {
   if (U(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
-    var a = n.call(t, i);
+    var a = n.call(t, l);
     if (U(a) != "object") return a;
     throw new TypeError("@@toPrimitive must return a primitive value.");
   }
-  return (i === "string" ? String : Number)(t);
+  return (l === "string" ? String : Number)(t);
 }
 function Ne(t) {
-  var i = Ee(t, "string");
-  return U(i) == "symbol" ? i : i + "";
+  var l = Ee(t, "string");
+  return U(l) == "symbol" ? l : l + "";
 }
-function L(t, i, n) {
-  return (i = Ne(i)) in t ? Object.defineProperty(t, i, {
+function L(t, l, n) {
+  return (l = Ne(l)) in t ? Object.defineProperty(t, l, {
     value: n,
     enumerable: !0,
     configurable: !0,
     writable: !0
-  }) : t[i] = n, t;
+  }) : t[l] = n, t;
 }
-function K(t, i) {
+function K(t, l) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var a = Object.getOwnPropertySymbols(t);
-    i && (a = a.filter(function(u) {
+    l && (a = a.filter(function(u) {
       return Object.getOwnPropertyDescriptor(t, u).enumerable;
     })), n.push.apply(n, a);
   }
   return n;
 }
 function G(t) {
-  for (var i = 1; i < arguments.length; i++) {
-    var n = arguments[i] != null ? arguments[i] : {};
-    i % 2 ? K(Object(n), !0).forEach(function(a) {
+  for (var l = 1; l < arguments.length; l++) {
+    var n = arguments[l] != null ? arguments[l] : {};
+    l % 2 ? K(Object(n), !0).forEach(function(a) {
       L(t, a, n[a]);
     }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : K(Object(n)).forEach(function(a) {
       Object.defineProperty(t, a, Object.getOwnPropertyDescriptor(n, a));
@@ -59,35 +59,35 @@ function G(t) {
   return t;
 }
 var Y = (t) => {
-  var i = ["clipRule", "fillRule", "maskType", "strokeLinecap", "strokeWidth"];
-  return i.includes(t) ? t.replace(/([a-z0-9]|(?=[A-Z]))([A-Z])/g, "$1-$2").toLowerCase() : t;
-}, Ve = (t, i) => {
+  var l = ["clipRule", "fillRule", "maskType", "strokeLinecap", "strokeWidth"];
+  return l.includes(t) ? t.replace(/([a-z0-9]|(?=[A-Z]))([A-Z])/g, "$1-$2").toLowerCase() : t;
+}, Ve = (t, l) => {
   var n = t.split(".")[1], a = /^overlapMask(Id|Url)_(.+)$/.exec(n);
   if (a) {
-    var u = "".concat(i.overlapMaskPrefix, "-overlap-").concat(a[2]);
+    var u = "".concat(l.overlapMaskPrefix, "-overlap-").concat(a[2]);
     return a[1] === "Url" ? "url(#".concat(u, ")") : u;
   }
-  return i[n];
-}, se = (t, i) => {
+  return l[n];
+}, se = (t, l) => {
   var n = {};
   if (t.attrs)
     for (var [a, u] of Object.entries(t.attrs))
-      typeof u == "string" && u.startsWith("props.") ? n[Y(a)] = Ve(u, i) : n[Y(a)] = u;
-  t.tag === "svg" && (n.class = i.class, n.style = i.style, n.onClick = i.onClick);
-  var f = t.children ? t.children.map((s) => se(s, i)) : [];
+      typeof u == "string" && u.startsWith("props.") ? n[Y(a)] = Ve(u, l) : n[Y(a)] = u;
+  t.tag === "svg" && (n.class = l.class, n.style = l.style, n.onClick = l.onClick);
+  var f = t.children ? t.children.map((s) => se(s, l)) : [];
   return e.h(t.tag, n, f);
-}, $ = (t, i) => {
-  var n = "t-icon-".concat(i.iconId, "-instance-").concat(i.overlapMaskInstanceId);
-  return se(t, G(G({}, i), {}, {
+}, $ = (t, l) => {
+  var n = "t-icon-".concat(l.iconId, "-instance-").concat(l.overlapMaskInstanceId);
+  return se(t, G(G({}, l), {}, {
     overlapMaskPrefix: n
   }));
-}, _e = "t", Me = {
+}, _e = "t", Pe = {
   classPrefix: _e
 };
-function Pe() {
+function Me() {
   var {
     classPrefix: t
-  } = Me;
+  } = Pe;
   return {
     SIZE: {
       default: "",
@@ -117,7 +117,7 @@ function Pe() {
   };
 }
 function j(t) {
-  var i = Pe().SIZE, n = e.computed(() => t.value in i ? i[t.value] : ""), a = e.computed(() => t.value === void 0 || t.value in i ? {} : {
+  var l = Me().SIZE, n = e.computed(() => t.value in l ? l[t.value] : ""), a = e.computed(() => t.value === void 0 || t.value in l ? {} : {
     fontSize: t.value
   });
   return {
@@ -125,20 +125,20 @@ function j(t) {
     className: n
   };
 }
-function X(t, i) {
+function X(t, l) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var a = Object.getOwnPropertySymbols(t);
-    i && (a = a.filter(function(u) {
+    l && (a = a.filter(function(u) {
       return Object.getOwnPropertyDescriptor(t, u).enumerable;
     })), n.push.apply(n, a);
   }
   return n;
 }
 function J(t) {
-  for (var i = 1; i < arguments.length; i++) {
-    var n = arguments[i] != null ? arguments[i] : {};
-    i % 2 ? X(Object(n), !0).forEach(function(a) {
+  for (var l = 1; l < arguments.length; l++) {
+    var n = arguments[l] != null ? arguments[l] : {};
+    l % 2 ? X(Object(n), !0).forEach(function(a) {
       L(t, a, n[a]);
     }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : X(Object(n)).forEach(function(a) {
       Object.defineProperty(t, a, Object.getOwnPropertyDescriptor(n, a));
@@ -241,10 +241,10 @@ var Se = {
       type: Number
     }
   },
-  setup(t, i) {
+  setup(t, l) {
     var n, a, {
       attrs: u
-    } = i, f = e.useId, s = f ? f() : "".concat((n = (a = e.getCurrentInstance()) === null || a === void 0 ? void 0 : a.uid) !== null && n !== void 0 ? n : "unknown"), r = s.replace(/[^a-zA-Z0-9_]/g, ""), o = e.computed(() => t.size), l = e.computed(() => t.strokeColor ? Array.isArray(t.strokeColor) ? t.strokeColor[0] : t.strokeColor : "currentColor"), c = e.computed(() => {
+    } = l, f = e.useId, s = f ? f() : "".concat((n = (a = e.getCurrentInstance()) === null || a === void 0 ? void 0 : a.uid) !== null && n !== void 0 ? n : "unknown"), r = s.replace(/[^a-zA-Z0-9_]/g, ""), o = e.computed(() => t.size), i = e.computed(() => t.strokeColor ? Array.isArray(t.strokeColor) ? t.strokeColor[0] : t.strokeColor : "currentColor"), c = e.computed(() => {
       var g;
       return t.strokeColor ? Array.isArray(t.strokeColor) ? (g = t.strokeColor[1]) !== null && g !== void 0 ? g : t.strokeColor[0] : t.strokeColor : "currentColor";
     }), v = e.computed(() => t.fillColor ? Array.isArray(t.fillColor) ? t.fillColor[0] : t.fillColor : "transparent"), d = e.computed(() => {
@@ -264,7 +264,7 @@ var Se = {
           e: g
         });
       },
-      strokeColor1: l.value,
+      strokeColor1: i.value,
       strokeColor2: c.value,
       fillColor1: v.value,
       fillColor2: d.value,
@@ -276,20 +276,20 @@ var Se = {
     return () => $(Se, E.value);
   }
 });
-function ee(t, i) {
+function ee(t, l) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var a = Object.getOwnPropertySymbols(t);
-    i && (a = a.filter(function(u) {
+    l && (a = a.filter(function(u) {
       return Object.getOwnPropertyDescriptor(t, u).enumerable;
     })), n.push.apply(n, a);
   }
   return n;
 }
 function te(t) {
-  for (var i = 1; i < arguments.length; i++) {
-    var n = arguments[i] != null ? arguments[i] : {};
-    i % 2 ? ee(Object(n), !0).forEach(function(a) {
+  for (var l = 1; l < arguments.length; l++) {
+    var n = arguments[l] != null ? arguments[l] : {};
+    l % 2 ? ee(Object(n), !0).forEach(function(a) {
       L(t, a, n[a]);
     }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : ee(Object(n)).forEach(function(a) {
       Object.defineProperty(t, a, Object.getOwnPropertyDescriptor(n, a));
@@ -420,10 +420,10 @@ var Ie = {
       type: Number
     }
   },
-  setup(t, i) {
+  setup(t, l) {
     var n, a, {
       attrs: u
-    } = i, f = e.useId, s = f ? f() : "".concat((n = (a = e.getCurrentInstance()) === null || a === void 0 ? void 0 : a.uid) !== null && n !== void 0 ? n : "unknown"), r = s.replace(/[^a-zA-Z0-9_]/g, ""), o = e.computed(() => t.size), l = e.computed(() => t.strokeColor ? Array.isArray(t.strokeColor) ? t.strokeColor[0] : t.strokeColor : "currentColor"), c = e.computed(() => {
+    } = l, f = e.useId, s = f ? f() : "".concat((n = (a = e.getCurrentInstance()) === null || a === void 0 ? void 0 : a.uid) !== null && n !== void 0 ? n : "unknown"), r = s.replace(/[^a-zA-Z0-9_]/g, ""), o = e.computed(() => t.size), i = e.computed(() => t.strokeColor ? Array.isArray(t.strokeColor) ? t.strokeColor[0] : t.strokeColor : "currentColor"), c = e.computed(() => {
       var g;
       return t.strokeColor ? Array.isArray(t.strokeColor) ? (g = t.strokeColor[1]) !== null && g !== void 0 ? g : t.strokeColor[0] : t.strokeColor : "currentColor";
     }), v = e.computed(() => t.fillColor ? Array.isArray(t.fillColor) ? t.fillColor[0] : t.fillColor : "transparent"), d = e.computed(() => {
@@ -443,7 +443,7 @@ var Ie = {
           e: g
         });
       },
-      strokeColor1: l.value,
+      strokeColor1: i.value,
       strokeColor2: c.value,
       fillColor1: v.value,
       fillColor2: d.value,
@@ -455,20 +455,20 @@ var Ie = {
     return () => $(Ie, E.value);
   }
 });
-function re(t, i) {
+function re(t, l) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var a = Object.getOwnPropertySymbols(t);
-    i && (a = a.filter(function(u) {
+    l && (a = a.filter(function(u) {
       return Object.getOwnPropertyDescriptor(t, u).enumerable;
     })), n.push.apply(n, a);
   }
   return n;
 }
 function ae(t) {
-  for (var i = 1; i < arguments.length; i++) {
-    var n = arguments[i] != null ? arguments[i] : {};
-    i % 2 ? re(Object(n), !0).forEach(function(a) {
+  for (var l = 1; l < arguments.length; l++) {
+    var n = arguments[l] != null ? arguments[l] : {};
+    l % 2 ? re(Object(n), !0).forEach(function(a) {
       L(t, a, n[a]);
     }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : re(Object(n)).forEach(function(a) {
       Object.defineProperty(t, a, Object.getOwnPropertyDescriptor(n, a));
@@ -519,10 +519,10 @@ var Oe = {
       type: Number
     }
   },
-  setup(t, i) {
+  setup(t, l) {
     var n, a, {
       attrs: u
-    } = i, f = e.useId, s = f ? f() : "".concat((n = (a = e.getCurrentInstance()) === null || a === void 0 ? void 0 : a.uid) !== null && n !== void 0 ? n : "unknown"), r = s.replace(/[^a-zA-Z0-9_]/g, ""), o = e.computed(() => t.size), l = e.computed(() => t.strokeColor ? Array.isArray(t.strokeColor) ? t.strokeColor[0] : t.strokeColor : "currentColor"), c = e.computed(() => {
+    } = l, f = e.useId, s = f ? f() : "".concat((n = (a = e.getCurrentInstance()) === null || a === void 0 ? void 0 : a.uid) !== null && n !== void 0 ? n : "unknown"), r = s.replace(/[^a-zA-Z0-9_]/g, ""), o = e.computed(() => t.size), i = e.computed(() => t.strokeColor ? Array.isArray(t.strokeColor) ? t.strokeColor[0] : t.strokeColor : "currentColor"), c = e.computed(() => {
       var g;
       return t.strokeColor ? Array.isArray(t.strokeColor) ? (g = t.strokeColor[1]) !== null && g !== void 0 ? g : t.strokeColor[0] : t.strokeColor : "currentColor";
     }), v = e.computed(() => t.fillColor ? Array.isArray(t.fillColor) ? t.fillColor[0] : t.fillColor : "transparent"), d = e.computed(() => {
@@ -542,7 +542,7 @@ var Oe = {
           e: g
         });
       },
-      strokeColor1: l.value,
+      strokeColor1: i.value,
       strokeColor2: c.value,
       fillColor1: v.value,
       fillColor2: d.value,
@@ -554,20 +554,20 @@ var Oe = {
     return () => $(Oe, E.value);
   }
 });
-function oe(t, i) {
+function oe(t, l) {
   var n = Object.keys(t);
   if (Object.getOwnPropertySymbols) {
     var a = Object.getOwnPropertySymbols(t);
-    i && (a = a.filter(function(u) {
+    l && (a = a.filter(function(u) {
       return Object.getOwnPropertyDescriptor(t, u).enumerable;
     })), n.push.apply(n, a);
   }
   return n;
 }
 function ne(t) {
-  for (var i = 1; i < arguments.length; i++) {
-    var n = arguments[i] != null ? arguments[i] : {};
-    i % 2 ? oe(Object(n), !0).forEach(function(a) {
+  for (var l = 1; l < arguments.length; l++) {
+    var n = arguments[l] != null ? arguments[l] : {};
+    l % 2 ? oe(Object(n), !0).forEach(function(a) {
       L(t, a, n[a]);
     }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(t, Object.getOwnPropertyDescriptors(n)) : oe(Object(n)).forEach(function(a) {
       Object.defineProperty(t, a, Object.getOwnPropertyDescriptor(n, a));
@@ -690,10 +690,10 @@ var Re = {
       type: Number
     }
   },
-  setup(t, i) {
+  setup(t, l) {
     var n, a, {
       attrs: u
-    } = i, f = e.useId, s = f ? f() : "".concat((n = (a = e.getCurrentInstance()) === null || a === void 0 ? void 0 : a.uid) !== null && n !== void 0 ? n : "unknown"), r = s.replace(/[^a-zA-Z0-9_]/g, ""), o = e.computed(() => t.size), l = e.computed(() => t.strokeColor ? Array.isArray(t.strokeColor) ? t.strokeColor[0] : t.strokeColor : "currentColor"), c = e.computed(() => {
+    } = l, f = e.useId, s = f ? f() : "".concat((n = (a = e.getCurrentInstance()) === null || a === void 0 ? void 0 : a.uid) !== null && n !== void 0 ? n : "unknown"), r = s.replace(/[^a-zA-Z0-9_]/g, ""), o = e.computed(() => t.size), i = e.computed(() => t.strokeColor ? Array.isArray(t.strokeColor) ? t.strokeColor[0] : t.strokeColor : "currentColor"), c = e.computed(() => {
       var g;
       return t.strokeColor ? Array.isArray(t.strokeColor) ? (g = t.strokeColor[1]) !== null && g !== void 0 ? g : t.strokeColor[0] : t.strokeColor : "currentColor";
     }), v = e.computed(() => t.fillColor ? Array.isArray(t.fillColor) ? t.fillColor[0] : t.fillColor : "transparent"), d = e.computed(() => {
@@ -713,7 +713,7 @@ var Re = {
           e: g
         });
       },
-      strokeColor1: l.value,
+      strokeColor1: i.value,
       strokeColor2: c.value,
       fillColor1: v.value,
       fillColor2: d.value,
@@ -730,8 +730,8 @@ function De() {
 }
 var Te = De();
 const S = /* @__PURE__ */ xe(Te);
-async function de(t, i) {
-  const a = (await S.put({ url: t, data: i }, { isReturnNativeResponse: !0 }))?.data;
+async function de(t, l) {
+  const a = (await S.put({ url: t, data: l }, { isReturnNativeResponse: !0 }))?.data;
   if (a?.code !== 200 || a.data == null)
     throw new Error(a?.message || "服务端返回了无效响应");
   return a.data;
@@ -750,8 +750,8 @@ function ve(t) {
 async function me() {
   return ve(await S.get({ url: fe }));
 }
-async function ze(t, i) {
-  return ve(await de(`${fe}/${t}`, { enabled: i }));
+async function ze(t, l) {
+  return ve(await de(`${fe}/${t}`, { enabled: l }));
 }
 const O = "/api/plugin/mslx-plugin-rolithax/pair";
 async function Ue() {
@@ -777,7 +777,7 @@ async function je(t) {
   });
 }
 async function We() {
-  return (await S.get({ url: "/api/instance/list" }) || []).map((i) => ({ label: `${i.name} (#${i.id})`, value: `server:${i.id}` }));
+  return (await S.get({ url: "/api/instance/list" }) || []).map((l) => ({ label: `${l.name} (#${l.id})`, value: `server:${l.id}` }));
 }
 async function Fe() {
   return await S.get({ url: `${O}/worker` });
@@ -797,20 +797,20 @@ function Ke() {
 }
 var V = Ke();
 var A = function() {
-  return A = Object.assign || function(i) {
+  return A = Object.assign || function(l) {
     for (var n, a = 1, u = arguments.length; a < u; a++) {
       n = arguments[a];
-      for (var f in n) Object.prototype.hasOwnProperty.call(n, f) && (i[f] = n[f]);
+      for (var f in n) Object.prototype.hasOwnProperty.call(n, f) && (l[f] = n[f]);
     }
-    return i;
+    return l;
   }, A.apply(this, arguments);
 };
 var D;
 (function(t) {
-  var i = (
+  var l = (
     /** @class */
     (function() {
-      function s(r, o, l, c) {
+      function s(r, o, i, c) {
         if (this.version = r, this.errorCorrectionLevel = o, this.modules = [], this.isFunction = [], r < s.MIN_VERSION || r > s.MAX_VERSION)
           throw new RangeError("Version value out of range");
         if (c < -1 || c > 7)
@@ -821,7 +821,7 @@ var D;
         for (var d = 0; d < this.size; d++)
           this.modules.push(v.slice()), this.isFunction.push(v.slice());
         this.drawFunctionPatterns();
-        var m = this.addEccAndInterleave(l);
+        var m = this.addEccAndInterleave(i);
         if (this.drawCodewords(m), c == -1)
           for (var h = 1e9, d = 0; d < 8; d++) {
             this.applyMask(d), this.drawFormatBits(d);
@@ -831,16 +831,16 @@ var D;
         u(0 <= c && c <= 7), this.mask = c, this.applyMask(c), this.drawFormatBits(c), this.isFunction = [];
       }
       return s.encodeText = function(r, o) {
-        var l = t.QrSegment.makeSegments(r);
-        return s.encodeSegments(l, o);
+        var i = t.QrSegment.makeSegments(r);
+        return s.encodeSegments(i, o);
       }, s.encodeBinary = function(r, o) {
-        var l = t.QrSegment.makeBytes(r);
-        return s.encodeSegments([l], o);
-      }, s.encodeSegments = function(r, o, l, c, v, d) {
-        if (l === void 0 && (l = 1), c === void 0 && (c = 40), v === void 0 && (v = -1), d === void 0 && (d = !0), !(s.MIN_VERSION <= l && l <= c && c <= s.MAX_VERSION) || v < -1 || v > 7)
+        var i = t.QrSegment.makeBytes(r);
+        return s.encodeSegments([i], o);
+      }, s.encodeSegments = function(r, o, i, c, v, d) {
+        if (i === void 0 && (i = 1), c === void 0 && (c = 40), v === void 0 && (v = -1), d === void 0 && (d = !0), !(s.MIN_VERSION <= i && i <= c && c <= s.MAX_VERSION) || v < -1 || v > 7)
           throw new RangeError("Invalid value");
         var m, h;
-        for (m = l; ; m++) {
+        for (m = i; ; m++) {
           var p = s.getNumDataCodewords(m, o) * 8, k = f.getTotalBits(r, m);
           if (k <= p) {
             h = k;
@@ -862,14 +862,14 @@ var D;
           }
         }
         u(C.length == h);
-        var P = s.getNumDataCodewords(m, o) * 8;
-        u(C.length <= P), n(0, Math.min(4, P - C.length), C), n(0, (8 - C.length % 8) % 8, C), u(C.length % 8 == 0);
-        for (var B = 236; C.length < P; B ^= 253)
+        var M = s.getNumDataCodewords(m, o) * 8;
+        u(C.length <= M), n(0, Math.min(4, M - C.length), C), n(0, (8 - C.length % 8) % 8, C), u(C.length % 8 == 0);
+        for (var B = 236; C.length < M; B ^= 253)
           n(B, 8, C);
         for (var R = []; R.length * 8 < C.length; )
           R.push(0);
-        return C.forEach(function(T, M) {
-          return R[M >>> 3] |= T << 7 - (M & 7);
+        return C.forEach(function(T, P) {
+          return R[P >>> 3] |= T << 7 - (P & 7);
         }), new s(m, o, R, v);
       }, s.prototype.getModule = function(r, o) {
         return 0 <= r && r < this.size && 0 <= o && o < this.size && this.modules[o][r];
@@ -879,14 +879,14 @@ var D;
         for (var r = 0; r < this.size; r++)
           this.setFunctionModule(6, r, r % 2 == 0), this.setFunctionModule(r, 6, r % 2 == 0);
         this.drawFinderPattern(3, 3), this.drawFinderPattern(this.size - 4, 3), this.drawFinderPattern(3, this.size - 4);
-        for (var o = this.getAlignmentPatternPositions(), l = o.length, r = 0; r < l; r++)
-          for (var c = 0; c < l; c++)
-            r == 0 && c == 0 || r == 0 && c == l - 1 || r == l - 1 && c == 0 || this.drawAlignmentPattern(o[r], o[c]);
+        for (var o = this.getAlignmentPatternPositions(), i = o.length, r = 0; r < i; r++)
+          for (var c = 0; c < i; c++)
+            r == 0 && c == 0 || r == 0 && c == i - 1 || r == i - 1 && c == 0 || this.drawAlignmentPattern(o[r], o[c]);
         this.drawFormatBits(0), this.drawVersion();
       }, s.prototype.drawFormatBits = function(r) {
-        for (var o = this.errorCorrectionLevel.formatBits << 3 | r, l = o, c = 0; c < 10; c++)
-          l = l << 1 ^ (l >>> 9) * 1335;
-        var v = (o << 10 | l) ^ 21522;
+        for (var o = this.errorCorrectionLevel.formatBits << 3 | r, i = o, c = 0; c < 10; c++)
+          i = i << 1 ^ (i >>> 9) * 1335;
+        var v = (o << 10 | i) ^ 21522;
         u(v >>> 15 == 0);
         for (var c = 0; c <= 5; c++)
           this.setFunctionModule(8, c, a(v, c));
@@ -902,30 +902,30 @@ var D;
         if (!(this.version < 7)) {
           for (var r = this.version, o = 0; o < 12; o++)
             r = r << 1 ^ (r >>> 11) * 7973;
-          var l = this.version << 12 | r;
-          u(l >>> 18 == 0);
+          var i = this.version << 12 | r;
+          u(i >>> 18 == 0);
           for (var o = 0; o < 18; o++) {
-            var c = a(l, o), v = this.size - 11 + o % 3, d = Math.floor(o / 3);
+            var c = a(i, o), v = this.size - 11 + o % 3, d = Math.floor(o / 3);
             this.setFunctionModule(v, d, c), this.setFunctionModule(d, v, c);
           }
         }
       }, s.prototype.drawFinderPattern = function(r, o) {
-        for (var l = -4; l <= 4; l++)
+        for (var i = -4; i <= 4; i++)
           for (var c = -4; c <= 4; c++) {
-            var v = Math.max(Math.abs(c), Math.abs(l)), d = r + c, m = o + l;
+            var v = Math.max(Math.abs(c), Math.abs(i)), d = r + c, m = o + i;
             0 <= d && d < this.size && 0 <= m && m < this.size && this.setFunctionModule(d, m, v != 2 && v != 4);
           }
       }, s.prototype.drawAlignmentPattern = function(r, o) {
-        for (var l = -2; l <= 2; l++)
+        for (var i = -2; i <= 2; i++)
           for (var c = -2; c <= 2; c++)
-            this.setFunctionModule(r + c, o + l, Math.max(Math.abs(c), Math.abs(l)) != 1);
-      }, s.prototype.setFunctionModule = function(r, o, l) {
-        this.modules[o][r] = l, this.isFunction[o][r] = !0;
+            this.setFunctionModule(r + c, o + i, Math.max(Math.abs(c), Math.abs(i)) != 1);
+      }, s.prototype.setFunctionModule = function(r, o, i) {
+        this.modules[o][r] = i, this.isFunction[o][r] = !0;
       }, s.prototype.addEccAndInterleave = function(r) {
-        var o = this.version, l = this.errorCorrectionLevel;
-        if (r.length != s.getNumDataCodewords(o, l))
+        var o = this.version, i = this.errorCorrectionLevel;
+        if (r.length != s.getNumDataCodewords(o, i))
           throw new RangeError("Invalid argument");
-        for (var c = s.NUM_ERROR_CORRECTION_BLOCKS[l.ordinal][o], v = s.ECC_CODEWORDS_PER_BLOCK[l.ordinal][o], d = Math.floor(s.getNumRawDataModules(o) / 8), m = c - d % c, h = Math.floor(d / c), p = [], k = s.reedSolomonComputeDivisor(v), y = 0, E = 0; y < c; y++) {
+        for (var c = s.NUM_ERROR_CORRECTION_BLOCKS[i.ordinal][o], v = s.ECC_CODEWORDS_PER_BLOCK[i.ordinal][o], d = Math.floor(s.getNumRawDataModules(o) / 8), m = c - d % c, h = Math.floor(d / c), p = [], k = s.reedSolomonComputeDivisor(v), y = 0, E = 0; y < c; y++) {
           var g = r.slice(E, E + h - v + (y < m ? 0 : 1));
           E += g.length;
           var C = s.reedSolomonComputeRemainder(g, k);
@@ -941,11 +941,11 @@ var D;
       }, s.prototype.drawCodewords = function(r) {
         if (r.length != Math.floor(s.getNumRawDataModules(this.version) / 8))
           throw new RangeError("Invalid argument");
-        for (var o = 0, l = this.size - 1; l >= 1; l -= 2) {
-          l == 6 && (l = 5);
+        for (var o = 0, i = this.size - 1; i >= 1; i -= 2) {
+          i == 6 && (i = 5);
           for (var c = 0; c < this.size; c++)
             for (var v = 0; v < 2; v++) {
-              var d = l - v, m = (l + 1 & 2) == 0, h = m ? this.size - 1 - c : c;
+              var d = i - v, m = (i + 1 & 2) == 0, h = m ? this.size - 1 - c : c;
               !this.isFunction[h][d] && o < r.length * 8 && (this.modules[h][d] = a(r[o >>> 3], 7 - (o & 7)), o++);
             }
         }
@@ -954,48 +954,48 @@ var D;
         if (r < 0 || r > 7)
           throw new RangeError("Mask value out of range");
         for (var o = 0; o < this.size; o++)
-          for (var l = 0; l < this.size; l++) {
+          for (var i = 0; i < this.size; i++) {
             var c = void 0;
             switch (r) {
               case 0:
-                c = (l + o) % 2 == 0;
+                c = (i + o) % 2 == 0;
                 break;
               case 1:
                 c = o % 2 == 0;
                 break;
               case 2:
-                c = l % 3 == 0;
+                c = i % 3 == 0;
                 break;
               case 3:
-                c = (l + o) % 3 == 0;
+                c = (i + o) % 3 == 0;
                 break;
               case 4:
-                c = (Math.floor(l / 3) + Math.floor(o / 2)) % 2 == 0;
+                c = (Math.floor(i / 3) + Math.floor(o / 2)) % 2 == 0;
                 break;
               case 5:
-                c = l * o % 2 + l * o % 3 == 0;
+                c = i * o % 2 + i * o % 3 == 0;
                 break;
               case 6:
-                c = (l * o % 2 + l * o % 3) % 2 == 0;
+                c = (i * o % 2 + i * o % 3) % 2 == 0;
                 break;
               case 7:
-                c = ((l + o) % 2 + l * o % 3) % 2 == 0;
+                c = ((i + o) % 2 + i * o % 3) % 2 == 0;
                 break;
               default:
                 throw new Error("Unreachable");
             }
-            !this.isFunction[o][l] && c && (this.modules[o][l] = !this.modules[o][l]);
+            !this.isFunction[o][i] && c && (this.modules[o][i] = !this.modules[o][i]);
           }
       }, s.prototype.getPenaltyScore = function() {
         for (var r = 0, o = 0; o < this.size; o++) {
-          for (var l = !1, c = 0, v = [0, 0, 0, 0, 0, 0, 0], d = 0; d < this.size; d++)
-            this.modules[o][d] == l ? (c++, c == 5 ? r += s.PENALTY_N1 : c > 5 && r++) : (this.finderPenaltyAddHistory(c, v), l || (r += this.finderPenaltyCountPatterns(v) * s.PENALTY_N3), l = this.modules[o][d], c = 1);
-          r += this.finderPenaltyTerminateAndCount(l, c, v) * s.PENALTY_N3;
+          for (var i = !1, c = 0, v = [0, 0, 0, 0, 0, 0, 0], d = 0; d < this.size; d++)
+            this.modules[o][d] == i ? (c++, c == 5 ? r += s.PENALTY_N1 : c > 5 && r++) : (this.finderPenaltyAddHistory(c, v), i || (r += this.finderPenaltyCountPatterns(v) * s.PENALTY_N3), i = this.modules[o][d], c = 1);
+          r += this.finderPenaltyTerminateAndCount(i, c, v) * s.PENALTY_N3;
         }
         for (var d = 0; d < this.size; d++) {
-          for (var l = !1, m = 0, v = [0, 0, 0, 0, 0, 0, 0], o = 0; o < this.size; o++)
-            this.modules[o][d] == l ? (m++, m == 5 ? r += s.PENALTY_N1 : m > 5 && r++) : (this.finderPenaltyAddHistory(m, v), l || (r += this.finderPenaltyCountPatterns(v) * s.PENALTY_N3), l = this.modules[o][d], m = 1);
-          r += this.finderPenaltyTerminateAndCount(l, m, v) * s.PENALTY_N3;
+          for (var i = !1, m = 0, v = [0, 0, 0, 0, 0, 0, 0], o = 0; o < this.size; o++)
+            this.modules[o][d] == i ? (m++, m == 5 ? r += s.PENALTY_N1 : m > 5 && r++) : (this.finderPenaltyAddHistory(m, v), i || (r += this.finderPenaltyCountPatterns(v) * s.PENALTY_N3), i = this.modules[o][d], m = 1);
+          r += this.finderPenaltyTerminateAndCount(i, m, v) * s.PENALTY_N3;
         }
         for (var o = 0; o < this.size - 1; o++)
           for (var d = 0; d < this.size - 1; d++) {
@@ -1013,16 +1013,16 @@ var D;
       }, s.prototype.getAlignmentPatternPositions = function() {
         if (this.version == 1)
           return [];
-        for (var r = Math.floor(this.version / 7) + 2, o = Math.floor((this.version * 8 + r * 3 + 5) / (r * 4 - 4)) * 2, l = [6], c = this.size - 7; l.length < r; c -= o)
-          l.splice(1, 0, c);
-        return l;
+        for (var r = Math.floor(this.version / 7) + 2, o = Math.floor((this.version * 8 + r * 3 + 5) / (r * 4 - 4)) * 2, i = [6], c = this.size - 7; i.length < r; c -= o)
+          i.splice(1, 0, c);
+        return i;
       }, s.getNumRawDataModules = function(r) {
         if (r < s.MIN_VERSION || r > s.MAX_VERSION)
           throw new RangeError("Version number out of range");
         var o = (16 * r + 128) * r + 64;
         if (r >= 2) {
-          var l = Math.floor(r / 7) + 2;
-          o -= (25 * l - 10) * l - 55, r >= 7 && (o -= 36);
+          var i = Math.floor(r / 7) + 2;
+          o -= (25 * i - 10) * i - 55, r >= 7 && (o -= 36);
         }
         return u(208 <= o && o <= 29648), o;
       }, s.getNumDataCodewords = function(r, o) {
@@ -1030,41 +1030,41 @@ var D;
       }, s.reedSolomonComputeDivisor = function(r) {
         if (r < 1 || r > 255)
           throw new RangeError("Degree out of range");
-        for (var o = [], l = 0; l < r - 1; l++)
+        for (var o = [], i = 0; i < r - 1; i++)
           o.push(0);
         o.push(1);
-        for (var c = 1, l = 0; l < r; l++) {
+        for (var c = 1, i = 0; i < r; i++) {
           for (var v = 0; v < o.length; v++)
             o[v] = s.reedSolomonMultiply(o[v], c), v + 1 < o.length && (o[v] ^= o[v + 1]);
           c = s.reedSolomonMultiply(c, 2);
         }
         return o;
       }, s.reedSolomonComputeRemainder = function(r, o) {
-        for (var l = o.map(function(h) {
+        for (var i = o.map(function(h) {
           return 0;
         }), c = function(h) {
-          var p = h ^ l.shift();
-          l.push(0), o.forEach(function(k, y) {
-            return l[y] ^= s.reedSolomonMultiply(k, p);
+          var p = h ^ i.shift();
+          i.push(0), o.forEach(function(k, y) {
+            return i[y] ^= s.reedSolomonMultiply(k, p);
           });
         }, v = 0, d = r; v < d.length; v++) {
           var m = d[v];
           c(m);
         }
-        return l;
+        return i;
       }, s.reedSolomonMultiply = function(r, o) {
         if (r >>> 8 || o >>> 8)
           throw new RangeError("Byte out of range");
-        for (var l = 0, c = 7; c >= 0; c--)
-          l = l << 1 ^ (l >>> 7) * 285, l ^= (o >>> c & 1) * r;
-        return u(l >>> 8 == 0), l;
+        for (var i = 0, c = 7; c >= 0; c--)
+          i = i << 1 ^ (i >>> 7) * 285, i ^= (o >>> c & 1) * r;
+        return u(i >>> 8 == 0), i;
       }, s.prototype.finderPenaltyCountPatterns = function(r) {
         var o = r[1];
         u(o <= this.size * 3);
-        var l = o > 0 && r[2] == o && r[3] == o * 3 && r[4] == o && r[5] == o;
-        return (l && r[0] >= o * 4 && r[6] >= o ? 1 : 0) + (l && r[6] >= o * 4 && r[0] >= o ? 1 : 0);
-      }, s.prototype.finderPenaltyTerminateAndCount = function(r, o, l) {
-        return r && (this.finderPenaltyAddHistory(o, l), o = 0), o += this.size, this.finderPenaltyAddHistory(o, l), this.finderPenaltyCountPatterns(l);
+        var i = o > 0 && r[2] == o && r[3] == o * 3 && r[4] == o && r[5] == o;
+        return (i && r[0] >= o * 4 && r[6] >= o ? 1 : 0) + (i && r[6] >= o * 4 && r[0] >= o ? 1 : 0);
+      }, s.prototype.finderPenaltyTerminateAndCount = function(r, o, i) {
+        return r && (this.finderPenaltyAddHistory(o, i), o = 0), o += this.size, this.finderPenaltyAddHistory(o, i), this.finderPenaltyCountPatterns(i);
       }, s.prototype.finderPenaltyAddHistory = function(r, o) {
         o[0] == 0 && (r += this.size), o.pop(), o.unshift(r);
       }, s.MIN_VERSION = 1, s.MAX_VERSION = 40, s.PENALTY_N1 = 3, s.PENALTY_N2 = 3, s.PENALTY_N3 = 40, s.PENALTY_N4 = 10, s.ECC_CODEWORDS_PER_BLOCK = [
@@ -1092,12 +1092,12 @@ var D;
       ], s;
     })()
   );
-  t.QrCode = i;
+  t.QrCode = l;
   function n(s, r, o) {
     if (r < 0 || r > 31 || s >>> r)
       throw new RangeError("Value out of range");
-    for (var l = r - 1; l >= 0; l--)
-      o.push(s >>> l & 1);
+    for (var i = r - 1; i >= 0; i--)
+      o.push(s >>> i & 1);
   }
   function a(s, r) {
     return (s >>> r & 1) != 0;
@@ -1109,34 +1109,34 @@ var D;
   var f = (
     /** @class */
     (function() {
-      function s(r, o, l) {
-        if (this.mode = r, this.numChars = o, this.bitData = l, o < 0)
+      function s(r, o, i) {
+        if (this.mode = r, this.numChars = o, this.bitData = i, o < 0)
           throw new RangeError("Invalid argument");
-        this.bitData = l.slice();
+        this.bitData = i.slice();
       }
       return s.makeBytes = function(r) {
-        for (var o = [], l = 0, c = r; l < c.length; l++) {
-          var v = c[l];
+        for (var o = [], i = 0, c = r; i < c.length; i++) {
+          var v = c[i];
           n(v, 8, o);
         }
         return new s(s.Mode.BYTE, r.length, o);
       }, s.makeNumeric = function(r) {
         if (!s.isNumeric(r))
           throw new RangeError("String contains non-numeric characters");
-        for (var o = [], l = 0; l < r.length; ) {
-          var c = Math.min(r.length - l, 3);
-          n(parseInt(r.substring(l, l + c), 10), c * 3 + 1, o), l += c;
+        for (var o = [], i = 0; i < r.length; ) {
+          var c = Math.min(r.length - i, 3);
+          n(parseInt(r.substring(i, i + c), 10), c * 3 + 1, o), i += c;
         }
         return new s(s.Mode.NUMERIC, r.length, o);
       }, s.makeAlphanumeric = function(r) {
         if (!s.isAlphanumeric(r))
           throw new RangeError("String contains unencodable characters in alphanumeric mode");
-        var o = [], l;
-        for (l = 0; l + 2 <= r.length; l += 2) {
-          var c = s.ALPHANUMERIC_CHARSET.indexOf(r.charAt(l)) * 45;
-          c += s.ALPHANUMERIC_CHARSET.indexOf(r.charAt(l + 1)), n(c, 11, o);
+        var o = [], i;
+        for (i = 0; i + 2 <= r.length; i += 2) {
+          var c = s.ALPHANUMERIC_CHARSET.indexOf(r.charAt(i)) * 45;
+          c += s.ALPHANUMERIC_CHARSET.indexOf(r.charAt(i + 1)), n(c, 11, o);
         }
-        return l < r.length && n(s.ALPHANUMERIC_CHARSET.indexOf(r.charAt(l)), 6, o), new s(s.Mode.ALPHANUMERIC, r.length, o);
+        return i < r.length && n(s.ALPHANUMERIC_CHARSET.indexOf(r.charAt(i)), 6, o), new s(s.Mode.ALPHANUMERIC, r.length, o);
       }, s.makeSegments = function(r) {
         return r == "" ? [] : s.isNumeric(r) ? [s.makeNumeric(r)] : s.isAlphanumeric(r) ? [s.makeAlphanumeric(r)] : [s.makeBytes(s.toUtf8ByteArray(r))];
       }, s.makeEci = function(r) {
@@ -1159,17 +1159,17 @@ var D;
       }, s.prototype.getData = function() {
         return this.bitData.slice();
       }, s.getTotalBits = function(r, o) {
-        for (var l = 0, c = 0, v = r; c < v.length; c++) {
+        for (var i = 0, c = 0, v = r; c < v.length; c++) {
           var d = v[c], m = d.mode.numCharCountBits(o);
           if (d.numChars >= 1 << m)
             return 1 / 0;
-          l += 4 + m + d.bitData.length;
+          i += 4 + m + d.bitData.length;
         }
-        return l;
+        return i;
       }, s.toUtf8ByteArray = function(r) {
         r = encodeURI(r);
-        for (var o = [], l = 0; l < r.length; l++)
-          r.charAt(l) != "%" ? o.push(r.charCodeAt(l)) : (o.push(parseInt(r.substring(l + 1, l + 3), 16)), l += 2);
+        for (var o = [], i = 0; i < r.length; i++)
+          r.charAt(i) != "%" ? o.push(r.charCodeAt(i)) : (o.push(parseInt(r.substring(i + 1, i + 3), 16)), i += 2);
         return o;
       }, s.NUMERIC_REGEX = /^[0-9]*$/, s.ALPHANUMERIC_REGEX = /^[A-Z0-9 $%*+.\/:-]*$/, s.ALPHANUMERIC_CHARSET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:", s;
     })()
@@ -1177,7 +1177,7 @@ var D;
   t.QrSegment = f;
 })(D || (D = {}));
 (function(t) {
-  (function(i) {
+  (function(l) {
     var n = (
       /** @class */
       (function() {
@@ -1187,11 +1187,11 @@ var D;
         return a.LOW = new a(0, 1), a.MEDIUM = new a(1, 0), a.QUARTILE = new a(2, 3), a.HIGH = new a(3, 2), a;
       })()
     );
-    i.Ecc = n;
+    l.Ecc = n;
   })(t.QrCode || (t.QrCode = {}));
 })(D || (D = {}));
 (function(t) {
-  (function(i) {
+  (function(l) {
     var n = (
       /** @class */
       (function() {
@@ -1203,7 +1203,7 @@ var D;
         }, a.NUMERIC = new a(1, [10, 12, 14]), a.ALPHANUMERIC = new a(2, [9, 11, 13]), a.BYTE = new a(4, [8, 16, 16]), a.KANJI = new a(8, [8, 10, 12]), a.ECI = new a(7, [0, 0, 0]), a;
       })()
     );
-    i.Mode = n;
+    l.Mode = n;
   })(t.QrSegment || (t.QrSegment = {}));
 })(D || (D = {}));
 var z = D, Ge = 0;
@@ -1226,8 +1226,8 @@ var he = "L", Xe = 100, ge = 0, Je = 0.1, et = 2, pe = {
 function Ce(t) {
   return t in pe;
 }
-function rt(t, i, n) {
-  var a = i > 0 ? t[i - 1][n] : !1, u = i < t.length - 1 ? t[i + 1][n] : !1, f = n > 0 ? t[i][n - 1] : !1, s = n < t[i].length - 1 ? t[i][n + 1] : !1;
+function rt(t, l, n) {
+  var a = l > 0 ? t[l - 1][n] : !1, u = l < t.length - 1 ? t[l + 1][n] : !1, f = n > 0 ? t[l][n - 1] : !1, s = n < t[l].length - 1 ? t[l][n + 1] : !1;
   return {
     nw: !a && !f,
     ne: !a && !s,
@@ -1235,57 +1235,57 @@ function rt(t, i, n) {
     sw: !u && !f
   };
 }
-function at(t, i, n) {
-  i === void 0 && (i = 0), n === void 0 && (n = 0);
+function at(t, l, n) {
+  l === void 0 && (l = 0), n === void 0 && (n = 0);
   for (var a = [], u = Math.min(n, 0.5), f = 0; f < t.length; f++)
     for (var s = 0; s < t[f].length; s++)
       if (t[f][s]) {
-        var r = rt(t, f, s), o = r.nw, l = r.ne, c = r.se, v = r.sw, d = s + i, m = f + i;
-        a.push("M".concat(d + (o ? u : 0), " ").concat(m), "L".concat(d + 1 - (l ? u : 0), " ").concat(m)), l && a.push("A".concat(u, " ").concat(u, " 0 0 1 ").concat(d + 1, " ").concat(m + u)), a.push("L".concat(d + 1, " ").concat(m + 1 - (c ? u : 0))), c && a.push("A".concat(u, " ").concat(u, " 0 0 1 ").concat(d + 1 - u, " ").concat(m + 1)), a.push("L".concat(d + (v ? u : 0), " ").concat(m + 1)), v && a.push("A".concat(u, " ").concat(u, " 0 0 1 ").concat(d, " ").concat(m + 1 - u)), a.push("L".concat(d, " ").concat(m + (o ? u : 0))), o && a.push("A".concat(u, " ").concat(u, " 0 0 1 ").concat(d + u, " ").concat(m)), a.push("z");
+        var r = rt(t, f, s), o = r.nw, i = r.ne, c = r.se, v = r.sw, d = s + l, m = f + l;
+        a.push("M".concat(d + (o ? u : 0), " ").concat(m), "L".concat(d + 1 - (i ? u : 0), " ").concat(m)), i && a.push("A".concat(u, " ").concat(u, " 0 0 1 ").concat(d + 1, " ").concat(m + u)), a.push("L".concat(d + 1, " ").concat(m + 1 - (c ? u : 0))), c && a.push("A".concat(u, " ").concat(u, " 0 0 1 ").concat(d + 1 - u, " ").concat(m + 1)), a.push("L".concat(d + (v ? u : 0), " ").concat(m + 1)), v && a.push("A".concat(u, " ").concat(u, " 0 0 1 ").concat(d, " ").concat(m + 1 - u)), a.push("L".concat(d, " ").concat(m + (o ? u : 0))), o && a.push("A".concat(u, " ").concat(u, " 0 0 1 ").concat(d + u, " ").concat(m)), a.push("z");
       }
   return a.join("");
 }
-function ot(t, i) {
-  i === void 0 && (i = 0);
+function ot(t, l) {
+  l === void 0 && (l = 0);
   for (var n = [], a = 0; a < t.length; a++)
     for (var u = t[a], f = null, s = 0; s < u.length; s++) {
       var r = u[s];
       if (!r && f !== null) {
-        n.push("M".concat(f + i, " ").concat(a + i, "h").concat(s - f, "v1H").concat(f + i, "z")), f = null;
+        n.push("M".concat(f + l, " ").concat(a + l, "h").concat(s - f, "v1H").concat(f + l, "z")), f = null;
         continue;
       }
       if (s === u.length - 1) {
         if (!r)
           continue;
-        f === null ? n.push("M".concat(s + i, ",").concat(a + i, " h1v1H").concat(s + i, "z")) : n.push("M".concat(f + i, ",").concat(a + i, " h").concat(s + 1 - f, "v1H").concat(f + i, "z"));
+        f === null ? n.push("M".concat(s + l, ",").concat(a + l, " h1v1H").concat(s + l, "z")) : n.push("M".concat(f + l, ",").concat(a + l, " h").concat(s + 1 - f, "v1H").concat(f + l, "z"));
         continue;
       }
       r && f === null && (f = s);
     }
   return n.join("");
 }
-function nt(t, i, n, a) {
-  var u = a.width, f = a.height, s = a.x, r = a.y, o = t.length + n * 2, l = Math.floor(i * Je), c = o / i, v = (u || l) * c, d = (f || l) * c, m = s == null ? t.length / 2 - v / 2 : s * c, h = r == null ? t.length / 2 - d / 2 : r * c, p = (a.borderRadius || 0) * c;
+function nt(t, l, n, a) {
+  var u = a.width, f = a.height, s = a.x, r = a.y, o = t.length + n * 2, i = Math.floor(l * Je), c = o / l, v = (u || i) * c, d = (f || i) * c, m = s == null ? t.length / 2 - v / 2 : s * c, h = r == null ? t.length / 2 - d / 2 : r * c, p = (a.borderRadius || 0) * c;
   return { x: m, y: h, h: d, w: v, borderRadius: p };
 }
 function ye(t) {
-  var i = e.computed(function() {
+  var l = e.computed(function() {
     var r;
     return ((r = t.margin) !== null && r !== void 0 ? r : ge) >>> 0;
   }), n = e.computed(function() {
     var r = Ce(t.level) ? t.level : he;
     return z.QrCode.encodeText(t.value, pe[r]).getModules();
   }), a = e.computed(function() {
-    return n.value.length + i.value * 2;
+    return n.value.length + l.value * 2;
   }), u = e.computed(function() {
-    return t.radius > 0 ? at(n.value, i.value, t.radius) : ot(n.value, i.value);
+    return t.radius > 0 ? at(n.value, l.value, t.radius) : ot(n.value, l.value);
   }), f = e.computed(function() {
     if (!t.imageSettings.src)
       return null;
-    var r = nt(n.value, t.size, i.value, t.imageSettings);
+    var r = nt(n.value, t.size, l.value, t.imageSettings);
     return {
-      x: r.x + i.value,
-      y: r.y + i.value,
+      x: r.x + l.value,
+      y: r.y + l.value,
       width: r.w,
       height: r.h,
       borderRadius: r.borderRadius
@@ -1302,11 +1302,11 @@ function ye(t) {
       borderRadius: f.value.borderRadius
     };
   });
-  return { margin: i, numCells: a, cells: n, fgPath: u, imageProps: f, imageBorderProps: s };
+  return { margin: l, numCells: a, cells: n, fgPath: u, imageProps: f, imageBorderProps: s };
 }
-function ke(t, i) {
+function ke(t, l) {
   var n = document.createElement("a");
-  n.download = i, n.href = t, document.body.appendChild(n), n.click(), document.body.removeChild(n);
+  n.download = l, n.href = t, document.body.appendChild(n), n.click(), document.body.removeChild(n);
 }
 var Q = {
   value: {
@@ -1386,8 +1386,8 @@ var Q = {
 } }), it = e.defineComponent({
   name: "QRCodeSvg",
   props: Q,
-  setup: function(t, i) {
-    var n = ye(t), a = n.numCells, u = n.fgPath, f = n.imageProps, s = n.imageBorderProps, r = e.ref(), o = Ye(t.id), l = "qrcode.vue-gradient-".concat(o), c = "qrcode.vue-logo-clip-path-".concat(o), v = e.computed(function() {
+  setup: function(t, l) {
+    var n = ye(t), a = n.numCells, u = n.fgPath, f = n.imageProps, s = n.imageBorderProps, r = e.ref(), o = Ye(t.id), i = "qrcode.vue-gradient-".concat(o), c = "qrcode.vue-logo-clip-path-".concat(o), v = e.computed(function() {
       if (!t.gradient)
         return null;
       var h = t.gradientType === "linear" ? {
@@ -1402,7 +1402,7 @@ var Q = {
         fx: "50%",
         fy: "50%"
       };
-      return e.h(t.gradientType === "linear" ? "linearGradient" : "radialGradient", A({ id: l }, h), [
+      return e.h(t.gradientType === "linear" ? "linearGradient" : "radialGradient", A({ id: i }, h), [
         e.h("stop", {
           offset: "0%",
           style: { stopColor: t.gradientStartColor }
@@ -1429,7 +1429,7 @@ var Q = {
     }), m = function(h) {
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<?xml version="1.0" standalone="no"?>' + new XMLSerializer().serializeToString(h));
     };
-    return i.expose({
+    return l.expose({
       toDataURL: function() {
         var h = r.value;
         if (h)
@@ -1456,7 +1456,7 @@ var Q = {
           fill: t.background
         }),
         e.h("path", {
-          fill: t.gradient ? "url(#".concat(l, ")") : t.foreground,
+          fill: t.gradient ? "url(#".concat(i, ")") : t.foreground,
           d: u.value
         }),
         s.value && e.h("rect", {
@@ -1475,11 +1475,11 @@ var Q = {
 }), st = e.defineComponent({
   name: "QRCodeCanvas",
   props: Q,
-  setup: function(t, i) {
-    var n = ye(t), a = n.margin, u = n.cells, f = n.numCells, s = n.fgPath, r = n.imageProps, o = n.imageBorderProps, l = e.ref(null), c = e.ref(null), v = function(m, h, p, k, y, E) {
+  setup: function(t, l) {
+    var n = ye(t), a = n.margin, u = n.cells, f = n.numCells, s = n.fgPath, r = n.imageProps, o = n.imageBorderProps, i = e.ref(null), c = e.ref(null), v = function(m, h, p, k, y, E) {
       m.beginPath(), m.roundRect ? m.roundRect(h, p, k, y, E) : m.rect(h, p, k, y);
     }, d = function() {
-      var m = t.size, h = t.background, p = t.foreground, k = t.gradient, y = t.gradientType, E = t.gradientStartColor, g = t.gradientEndColor, C = l.value;
+      var m = t.size, h = t.background, p = t.foreground, k = t.gradient, y = t.gradientType, E = t.gradientStartColor, g = t.gradientEndColor, C = i.value;
       if (C) {
         var x = C.getContext("2d");
         if (x) {
@@ -1490,15 +1490,15 @@ var Q = {
           } else
             x.fillStyle = p;
           tt ? x.fill(new Path2D(s.value)) : u.value.forEach(function(R, T) {
-            R.forEach(function(M, we) {
-              M && x.fillRect(we + a.value, T + a.value, 1, 1);
+            R.forEach(function(P, we) {
+              P && x.fillRect(we + a.value, T + a.value, 1, 1);
             });
           });
           var I = t.imageSettings.src && _ && _.naturalWidth !== 0 && _.naturalHeight !== 0;
           if (I && r.value) {
             if (o.value) {
-              var P = o.value;
-              x.fillStyle = t.background, v(x, P.x, P.y, P.width, P.height, P.borderRadius), x.fill();
+              var M = o.value;
+              x.fillStyle = t.background, v(x, M.x, M.y, M.width, M.height, M.borderRadius), x.fill();
             }
             var B = r.value.borderRadius;
             B > 0 ? (x.save(), v(x, r.value.x, r.value.y, r.value.width, r.value.height, B), x.clip(), x.drawImage(_, r.value.x, r.value.y, r.value.width, r.value.height), x.restore()) : x.drawImage(_, r.value.x, r.value.y, r.value.width, r.value.height);
@@ -1506,19 +1506,19 @@ var Q = {
         }
       }
     };
-    return e.onMounted(d), e.watchEffect(d, { flush: "post" }), i.expose({
+    return e.onMounted(d), e.watchEffect(d, { flush: "post" }), l.expose({
       toDataURL: function(m, h) {
         var p;
-        return (p = l.value) === null || p === void 0 ? void 0 : p.toDataURL(m, h);
+        return (p = i.value) === null || p === void 0 ? void 0 : p.toDataURL(m, h);
       },
       download: function(m) {
         m === void 0 && (m = "qrcode.png");
-        var h = l.value;
+        var h = i.value;
         h && ke(h.toDataURL("image/png"), m);
       }
     }), function() {
       return e.h(e.Fragment, [
-        e.h("canvas", A(A({}, i.attrs), { ref: l, role: "img", style: A(A({}, i.attrs.style), { width: "".concat(t.size, "px"), height: "".concat(t.size, "px") }) })),
+        e.h("canvas", A(A({}, l.attrs), { ref: i, role: "img", style: A(A({}, l.attrs.style), { width: "".concat(t.size, "px"), height: "".concat(t.size, "px") }) })),
         t.imageSettings.src && e.h("img", {
           ref: c,
           src: t.imageSettings.src,
@@ -1532,9 +1532,9 @@ var Q = {
 }), ct = e.defineComponent({
   name: "Qrcode",
   props: lt,
-  setup: function(t, i) {
+  setup: function(t, l) {
     var n = e.ref();
-    return i.expose({
+    return l.expose({
       toDataURL: function(a, u) {
         var f, s;
         return (s = (f = n.value) === null || f === void 0 ? void 0 : f.toDataURL) === null || s === void 0 ? void 0 : s.call(f, a, u);
@@ -1569,13 +1569,13 @@ const ut = /* @__PURE__ */ e.defineComponent({
     config: {}
   },
   setup(t) {
-    const i = t, n = e.computed(() => i.config.canEditAddress), a = e.reactive({
+    const l = t, n = e.computed(() => l.config.canEditAddress), a = e.reactive({
       scope: n.value ? "full" : "limited",
       resources: [],
       deviceTtlDays: 30,
-      publicUrl: i.config.publicUrl
-    }), u = e.ref(i.config.publicUrl), f = e.ref(!1), s = e.computed(() => a.publicUrl.trim() !== u.value), r = e.ref([]), o = e.ref(!1);
-    async function l() {
+      publicUrl: l.config.publicUrl
+    }), u = e.ref(l.config.publicUrl), f = e.ref(!1), s = e.computed(() => a.publicUrl.trim() !== u.value), r = e.ref([]), o = e.ref(!1);
+    async function i() {
       try {
         o.value = !0, r.value = await We();
       } catch (w) {
@@ -1668,8 +1668,8 @@ const ut = /* @__PURE__ */ e.defineComponent({
         m.value = !0, await e.nextTick(), h.value?.focus(), h.value?.select(), V.MessagePlugin.warning("浏览器未允许自动复制，请手动复制二维码原文");
       }
     }
-    return e.onMounted(l), e.onUnmounted(g), (w, b) => {
-      const N = e.resolveComponent("t-input"), I = e.resolveComponent("t-button"), P = e.resolveComponent("t-radio-button"), B = e.resolveComponent("t-radio-group"), R = e.resolveComponent("t-select"), T = e.resolveComponent("t-input-number");
+    return e.onMounted(i), e.onUnmounted(g), (w, b) => {
+      const N = e.resolveComponent("t-input"), I = e.resolveComponent("t-button"), M = e.resolveComponent("t-radio-button"), B = e.resolveComponent("t-radio-group"), R = e.resolveComponent("t-select"), T = e.resolveComponent("t-input-number");
       return e.openBlock(), e.createElementBlock("div", { class: "pairing-card design-card relative flex flex-col rounded-2xl border border-[var(--td-component-border)] shadow-sm p-5 sm:p-6 gap-5 min-w-0" }, [
         e.createElementVNode("div", { class: "flex flex-col gap-2" }, [
           e.createElementVNode("div", { class: "flex items-center gap-3" }, [
@@ -1683,7 +1683,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
           e.createElementVNode("div", { class: "flex flex-col md:flex-row gap-2" }, [
             e.createVNode(N, {
               modelValue: a.publicUrl,
-              "onUpdate:modelValue": b[0] || (b[0] = (M) => a.publicUrl = M),
+              "onUpdate:modelValue": b[0] || (b[0] = (P) => a.publicUrl = P),
               disabled: !n.value,
               clearable: "",
               class: "flex-1"
@@ -1708,7 +1708,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
           class: "rolithax-muted text-sm"
         }, [
           e.createTextVNode(" 当前二维码只会授予你的 Daemon 权限，无法扩大到其他用户或实例。 "),
-          r.value.length ? (e.openBlock(), e.createElementBlock("span", { key: 0 }, "当前可访问实例：" + e.toDisplayString(r.value.map((M) => M.label).join("、")), 1)) : e.createCommentVNode("", !0)
+          r.value.length ? (e.openBlock(), e.createElementBlock("span", { key: 0 }, "当前可访问实例：" + e.toDisplayString(r.value.map((P) => P.label).join("、")), 1)) : e.createCommentVNode("", !0)
         ])),
         e.createElementVNode("div", { class: "pairing-layout" }, [
           e.createElementVNode("div", { class: "flex-1 min-w-0 flex flex-col gap-4" }, [
@@ -1719,17 +1719,17 @@ const ut = /* @__PURE__ */ e.defineComponent({
               e.createElementVNode("label", { class: "rolithax-title text-xs font-bold" }, "授权范围"),
               e.createVNode(B, {
                 modelValue: a.scope,
-                "onUpdate:modelValue": b[1] || (b[1] = (M) => a.scope = M),
+                "onUpdate:modelValue": b[1] || (b[1] = (P) => a.scope = P),
                 variant: "default-filled"
               }, {
                 default: e.withCtx(() => [
-                  e.createVNode(P, { value: "full" }, {
+                  e.createVNode(M, { value: "full" }, {
                     default: e.withCtx(() => [
                       e.createTextVNode("完整权限（admin）")
                     ]),
                     _: 1
                   }),
-                  e.createVNode(P, { value: "limited" }, {
+                  e.createVNode(M, { value: "limited" }, {
                     default: e.withCtx(() => [
                       e.createTextVNode("受限（指定实例）")
                     ]),
@@ -1746,7 +1746,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
               e.createElementVNode("label", { class: "rolithax-title text-xs font-bold" }, "授予实例"),
               e.createVNode(R, {
                 modelValue: a.resources,
-                "onUpdate:modelValue": b[2] || (b[2] = (M) => a.resources = M),
+                "onUpdate:modelValue": b[2] || (b[2] = (P) => a.resources = P),
                 options: r.value,
                 loading: o.value,
                 multiple: "",
@@ -1759,7 +1759,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
               e.createElementVNode("label", { class: "rolithax-title text-xs font-bold" }, "设备有效期（天，1–365）"),
               e.createVNode(T, {
                 modelValue: a.deviceTtlDays,
-                "onUpdate:modelValue": b[3] || (b[3] = (M) => a.deviceTtlDays = M),
+                "onUpdate:modelValue": b[3] || (b[3] = (P) => a.deviceTtlDays = P),
                 min: 1,
                 max: 365,
                 theme: "column",
@@ -1868,14 +1868,14 @@ const ut = /* @__PURE__ */ e.defineComponent({
       ]);
     };
   }
-}), H = (t, i) => {
+}), H = (t, l) => {
   const n = t.__vccOpts || t;
-  for (const [a, u] of i)
+  for (const [a, u] of l)
     n[a] = u;
   return n;
 }, dt = /* @__PURE__ */ H(ut, [["__scopeId", "data-v-26424039"]]), ft = /* @__PURE__ */ e.defineComponent({
   __name: "DeviceList",
-  setup(t, { expose: i }) {
+  setup(t, { expose: l }) {
     const n = e.ref(!1), a = e.ref([]);
     async function u() {
       try {
@@ -1914,17 +1914,17 @@ const ut = /* @__PURE__ */ e.defineComponent({
       { colKey: "status", title: "状态", width: 100, cell: (v, { row: d }) => r(d.status) },
       { colKey: "expiresAt", title: "到期时间", width: 170 },
       { colKey: "op", title: "操作", width: 90, fixed: "right" }
-    ], l = e.ref("");
+    ], i = e.ref("");
     async function c(v) {
       try {
-        l.value = v.deviceId, await je(v.deviceId), V.MessagePlugin.success("已撤销，该设备凭据立即失效"), await u();
+        i.value = v.deviceId, await je(v.deviceId), V.MessagePlugin.success("已撤销，该设备凭据立即失效"), await u();
       } catch (d) {
         V.MessagePlugin.error("撤销失败: " + (d?.message || d));
       } finally {
-        l.value = "";
+        i.value = "";
       }
     }
-    return i({ getList: u }), e.onMounted(u), (v, d) => {
+    return l({ getList: u }), e.onMounted(u), (v, d) => {
       const m = e.resolveComponent("t-button"), h = e.resolveComponent("t-popconfirm"), p = e.resolveComponent("t-table");
       return e.openBlock(), e.createElementBlock("div", { class: "design-card relative flex flex-col rounded-2xl border border-[var(--td-component-border)] shadow-sm p-5 sm:p-6 gap-5 min-w-0" }, [
         e.createElementVNode("div", { class: "flex items-center justify-between gap-4 flex-wrap" }, [
@@ -1971,7 +1971,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
                     size: "small",
                     theme: "danger",
                     variant: "text",
-                    loading: l.value === k.deviceId,
+                    loading: i.value === k.deviceId,
                     disabled: !s(k.status)
                   }, {
                     default: e.withCtx(() => [
@@ -1992,8 +1992,8 @@ const ut = /* @__PURE__ */ e.defineComponent({
 }), vt = /* @__PURE__ */ H(ft, [["__scopeId", "data-v-89157c85"]]), mt = /* @__PURE__ */ e.defineComponent({
   __name: "FeatureSettings",
   emits: ["changed"],
-  setup(t, { emit: i }) {
-    const n = e.ref(null), a = i, u = e.ref(!1), f = e.ref(null), s = e.ref(""), r = [
+  setup(t, { emit: l }) {
+    const n = e.ref(null), a = l, u = e.ref(!1), f = e.ref(null), s = e.ref(""), r = [
       { key: "pairing", title: "设备配对", description: "通过一次性配对码连接 Rolithax Launcher。" },
       { key: "serverIcon", title: "实例图标", description: "向客户端提供服务端图标。" },
       { key: "resourceInstall", title: "资源安装", description: "允许客户端创建远端资源安装任务。" },
@@ -2009,7 +2009,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
         u.value = !1;
       }
     }
-    async function l(c, v) {
+    async function i(c, v) {
       if (!f.value) {
         f.value = c;
         try {
@@ -2064,7 +2064,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
               value: n.value[h.key],
               loading: f.value === h.key,
               disabled: f.value !== null,
-              onChange: (p) => l(h.key, p)
+              onChange: (p) => i(h.key, p)
             }, null, 8, ["value", "loading", "disabled", "onChange"])
           ])), 64))
         ])) : e.createCommentVNode("", !0)
@@ -2074,11 +2074,11 @@ const ut = /* @__PURE__ */ e.defineComponent({
 }), ht = /* @__PURE__ */ H(mt, [["__scopeId", "data-v-e104453c"]]), gt = /* @__PURE__ */ e.defineComponent({
   __name: "WorkerPanel",
   setup(t) {
-    const i = e.ref(null), n = e.ref(!0), a = e.ref(!1), u = e.ref(""), f = e.computed(() => i.value != null && !a.value);
+    const l = e.ref(null), n = e.ref(!0), a = e.ref(!1), u = e.ref(""), f = e.computed(() => l.value != null && !a.value);
     async function s() {
       n.value = !0, u.value = "";
       try {
-        i.value = await Fe();
+        l.value = await Fe();
       } catch (o) {
         u.value = o?.message || "读取 Worker 状态失败";
       } finally {
@@ -2087,11 +2087,11 @@ const ut = /* @__PURE__ */ e.defineComponent({
     }
     async function r(o) {
       if (!f.value) return;
-      const l = o === "deploy" ? "一键部署会以 Daemon 当前账户启动 Worker（兼容模式），隔离性低于独立账户部署。确定继续？" : o === "stop" ? "停止后宿主机任务将暂不可用，确定停止 Worker？" : "";
-      if (!(l && !window.confirm(l))) {
+      const i = o === "deploy" ? "一键部署会以 Daemon 当前账户启动 Worker（兼容模式），隔离性低于独立账户部署。确定继续？" : o === "stop" ? "停止后宿主机任务将暂不可用，确定停止 Worker？" : "";
+      if (!(i && !window.confirm(i))) {
         a.value = !0, u.value = "";
         try {
-          i.value = o === "deploy" ? await Ze() : o === "start" ? await Qe() : await qe(), V.MessagePlugin.success(o === "deploy" ? "Worker 已部署并启动" : o === "start" ? "Worker 已启动" : "Worker 已停止");
+          l.value = o === "deploy" ? await Ze() : o === "start" ? await Qe() : await qe(), V.MessagePlugin.success(o === "deploy" ? "Worker 已部署并启动" : o === "start" ? "Worker 已启动" : "Worker 已停止");
         } catch (c) {
           u.value = c?.message || "操作失败", V.MessagePlugin.error(u.value), await s();
         } finally {
@@ -2099,7 +2099,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
         }
       }
     }
-    return e.onMounted(s), (o, l) => {
+    return e.onMounted(s), (o, i) => {
       const c = e.resolveComponent("t-button");
       return e.openBlock(), e.createElementBlock("section", { class: "design-card relative flex flex-col rounded-2xl border border-[var(--td-component-border)] shadow-sm p-5 sm:p-6 gap-5" }, [
         e.createElementVNode("div", null, [
@@ -2112,58 +2112,62 @@ const ut = /* @__PURE__ */ e.defineComponent({
         n.value ? (e.openBlock(), e.createElementBlock("p", {
           key: 0,
           class: "rolithax-muted text-sm m-0"
-        }, "正在读取 Worker 状态…")) : i.value ? (e.openBlock(), e.createElementBlock(e.Fragment, { key: 1 }, [
+        }, "正在读取 Worker 状态…")) : l.value ? (e.openBlock(), e.createElementBlock(e.Fragment, { key: 1 }, [
           e.createElementVNode("div", { class: "flex flex-wrap items-center gap-x-6 gap-y-2 text-sm" }, [
             e.createElementVNode("span", { class: "flex items-center gap-2" }, [
               e.createElementVNode("span", {
-                class: e.normalizeClass(i.value.running ? "text-[var(--td-success-color)]" : "rolithax-muted")
+                class: e.normalizeClass(l.value.running ? "text-[var(--td-success-color)]" : "rolithax-muted")
               }, "●", 2),
-              e.createTextVNode(" " + e.toDisplayString(i.value.running ? "运行中" : i.value.deployed ? "已部署未运行" : "未部署"), 1)
+              e.createTextVNode(" " + e.toDisplayString(l.value.running ? "运行中" : l.value.deployed ? "已部署未运行" : "未部署"), 1)
             ]),
-            e.createElementVNode("span", { class: "rolithax-muted" }, e.toDisplayString(i.value.platform) + " / " + e.toDisplayString(i.value.runtime), 1),
-            i.value.version ? (e.openBlock(), e.createElementBlock("span", {
+            e.createElementVNode("span", { class: "rolithax-muted" }, e.toDisplayString(l.value.platform) + " / " + e.toDisplayString(l.value.runtime), 1),
+            l.value.version ? (e.openBlock(), e.createElementBlock("span", {
               key: 0,
               class: "rolithax-muted"
-            }, "版本 " + e.toDisplayString(i.value.version), 1)) : e.createCommentVNode("", !0),
-            i.value.sameAccount ? (e.openBlock(), e.createElementBlock("span", {
+            }, "版本 " + e.toDisplayString(l.value.version), 1)) : e.createCommentVNode("", !0),
+            l.value.sameAccount ? (e.openBlock(), e.createElementBlock("span", {
               key: 1,
               class: "text-[var(--td-warning-color)]"
             }, "兼容模式（同账户）")) : e.createCommentVNode("", !0)
           ]),
-          e.createElementVNode("p", { class: "rolithax-muted text-sm m-0 break-all" }, e.toDisplayString(i.value.message), 1),
-          i.value.root ? (e.openBlock(), e.createElementBlock("p", {
+          e.createElementVNode("p", { class: "rolithax-muted text-sm m-0 break-all" }, e.toDisplayString(l.value.message), 1),
+          l.value.root ? (e.openBlock(), e.createElementBlock("p", {
             key: 0,
             class: "rolithax-muted text-xs m-0 break-all"
-          }, "数据目录：" + e.toDisplayString(i.value.root), 1)) : e.createCommentVNode("", !0),
+          }, "数据目录：" + e.toDisplayString(l.value.root), 1)) : e.createCommentVNode("", !0),
+          l.value.logPath ? (e.openBlock(), e.createElementBlock("p", {
+            key: 1,
+            class: "rolithax-muted text-xs m-0 break-all"
+          }, "Worker 日志：" + e.toDisplayString(l.value.logPath), 1)) : e.createCommentVNode("", !0),
           e.createElementVNode("div", { class: "flex flex-wrap gap-2" }, [
             e.createVNode(c, {
               theme: "primary",
               loading: a.value,
               disabled: !f.value,
-              onClick: l[0] || (l[0] = (v) => r("deploy"))
+              onClick: i[0] || (i[0] = (v) => r("deploy"))
             }, {
               default: e.withCtx(() => [
-                e.createTextVNode(e.toDisplayString(i.value.deployed ? "重新部署 / 更新" : "一键部署 Worker"), 1)
+                e.createTextVNode(e.toDisplayString(l.value.deployed ? "重新部署 / 更新" : "一键部署 Worker"), 1)
               ]),
               _: 1
             }, 8, ["loading", "disabled"]),
-            i.value.deployed && !i.value.running ? (e.openBlock(), e.createBlock(c, {
+            l.value.deployed && !l.value.running ? (e.openBlock(), e.createBlock(c, {
               key: 0,
               loading: a.value,
               disabled: !f.value,
-              onClick: l[1] || (l[1] = (v) => r("start"))
+              onClick: i[1] || (i[1] = (v) => r("start"))
             }, {
               default: e.withCtx(() => [
                 e.createTextVNode("启动")
               ]),
               _: 1
             }, 8, ["loading", "disabled"])) : e.createCommentVNode("", !0),
-            i.value.running ? (e.openBlock(), e.createBlock(c, {
+            l.value.running ? (e.openBlock(), e.createBlock(c, {
               key: 1,
               variant: "outline",
               loading: a.value,
               disabled: !f.value,
-              onClick: l[2] || (l[2] = (v) => r("stop"))
+              onClick: i[2] || (i[2] = (v) => r("stop"))
             }, {
               default: e.withCtx(() => [
                 e.createTextVNode("停止")
@@ -2172,32 +2176,32 @@ const ut = /* @__PURE__ */ e.defineComponent({
             }, 8, ["loading", "disabled"])) : e.createCommentVNode("", !0)
           ]),
           u.value ? (e.openBlock(), e.createElementBlock("p", {
-            key: 1,
+            key: 2,
             class: "text-[var(--td-error-color)] text-sm m-0"
           }, e.toDisplayString(u.value), 1)) : e.createCommentVNode("", !0),
-          e.createElementVNode("p", { class: "rolithax-muted text-xs m-0" }, " 兼容模式由插件直接管理 Worker 进程，安全性弱于「独立低权限账户 + 计划任务/systemd」；生产环境建议按 Worker 部署文档手动安装。Worker 任务清单仍由主机管理员在 worker-config.json 中登记。 ")
+          e.createElementVNode("p", { class: "rolithax-muted text-xs m-0" }, " 兼容模式由插件直接管理 Worker 进程，并以 Daemon 当前账户运行（可能是管理员/SYSTEM），安全性弱于「独立低权限账户 + 计划任务/systemd」；生产环境建议按 Worker 部署文档手动安装。Worker 任务清单仍由主机管理员在 worker-config.json 中登记。 ")
         ], 64)) : e.createCommentVNode("", !0)
       ]);
     };
   }
-}), pt = /* @__PURE__ */ H(gt, [["__scopeId", "data-v-7bff5980"]]), Ct = /* @__PURE__ */ e.defineComponent({
+}), pt = /* @__PURE__ */ H(gt, [["__scopeId", "data-v-cc3ac179"]]), Ct = /* @__PURE__ */ e.defineComponent({
   __name: "PairingPage",
   setup(t) {
-    const i = e.ref("generate"), n = e.ref(null), a = e.ref(!0), u = e.ref(""), f = e.ref(null), s = e.computed(() => n.value?.canManageDevices === !0), r = e.computed(() => {
+    const l = e.ref("generate"), n = e.ref(null), a = e.ref(!0), u = e.ref(""), f = e.ref(null), s = e.computed(() => n.value?.canManageDevices === !0), r = e.computed(() => {
       const c = window.MSLX_Stores;
       return (c?.getUserStore?.() || c?.useUserStore?.())?.isAdmin === !0 || n.value?.canEditAddress === !0;
     });
     async function o() {
       a.value = !0, u.value = "";
       try {
-        n.value = await Ue(), s.value || (i.value = "generate");
+        n.value = await Ue(), s.value || (l.value = "generate");
       } catch (c) {
         u.value = c?.message || String(c);
       } finally {
         a.value = !1;
       }
     }
-    async function l() {
+    async function i() {
       a.value = !0, u.value = "";
       try {
         const c = await me();
@@ -2208,7 +2212,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
         a.value = !1;
       }
     }
-    return e.onMounted(l), (c, v) => {
+    return e.onMounted(i), (c, v) => {
       const d = e.resolveComponent("t-radio-button"), m = e.resolveComponent("t-radio-group"), h = e.resolveComponent("t-button");
       return e.openBlock(), e.createElementBlock("div", { class: "rolithax-page flex flex-col gap-5" }, [
         e.createElementVNode("div", { class: "design-card relative flex flex-col rounded-2xl border border-[var(--td-component-border)] shadow-sm p-5 sm:p-6 gap-5" }, [
@@ -2226,8 +2230,8 @@ const ut = /* @__PURE__ */ e.defineComponent({
             ]),
             s.value ? (e.openBlock(), e.createBlock(m, {
               key: 0,
-              modelValue: i.value,
-              "onUpdate:modelValue": v[0] || (v[0] = (p) => i.value = p),
+              modelValue: l.value,
+              "onUpdate:modelValue": v[0] || (v[0] = (p) => l.value = p),
               variant: "default-filled",
               class: "self-start xl:self-auto"
             }, {
@@ -2256,7 +2260,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
           ])
         ]),
         e.createElementVNode("div", {
-          class: e.normalizeClass(["rolithax-content", { "rolithax-content-wide": i.value === "devices" }])
+          class: e.normalizeClass(["rolithax-content", { "rolithax-content-wide": l.value === "devices" }])
         }, [
           e.createElementVNode("main", { class: "rolithax-main" }, [
             a.value ? (e.openBlock(), e.createElementBlock("div", {
@@ -2269,7 +2273,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
               e.createTextVNode("加载失败：" + e.toDisplayString(u.value) + " ", 1),
               e.createVNode(h, {
                 variant: "text",
-                onClick: l
+                onClick: i
               }, {
                 default: e.withCtx(() => [
                   e.createTextVNode("重试")
@@ -2286,7 +2290,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
             }, {
               default: e.withCtx(() => [
                 (e.openBlock(), e.createBlock(e.KeepAlive, null, [
-                  i.value === "generate" ? (e.openBlock(), e.createBlock(dt, {
+                  l.value === "generate" ? (e.openBlock(), e.createBlock(dt, {
                     key: 0,
                     config: n.value
                   }, null, 8, ["config"])) : s.value ? (e.openBlock(), e.createBlock(vt, { key: 1 })) : e.createCommentVNode("", !0)
@@ -2297,7 +2301,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
           ]),
           r.value ? (e.openBlock(), e.createBlock(ht, {
             key: 0,
-            onChanged: l
+            onChanged: i
           })) : e.createCommentVNode("", !0),
           r.value ? (e.openBlock(), e.createBlock(pt, { key: 1 })) : e.createCommentVNode("", !0)
         ], 2)

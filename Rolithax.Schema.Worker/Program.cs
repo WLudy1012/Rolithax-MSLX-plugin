@@ -62,7 +62,8 @@ internal sealed class Program
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or
             InvalidOperationException or SocketException or JsonException or PlatformNotSupportedException)
         {
-            Console.Error.WriteLine($"Rolithax Worker 无法启动（{ex.GetType().Name}）");
+            // 输出具体原因（不含密钥），便于插件把失败原因展示给管理员。
+            Console.Error.WriteLine($"Rolithax Worker 无法启动（{ex.GetType().Name}）：{ex.Message}");
             return 1;
         }
         finally { CryptographicOperations.ZeroMemory(key); }
@@ -160,9 +161,7 @@ internal sealed class Program
         var administrator = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
         if (config.AllowSameAccount)
         {
-            // 插件一键部署的兼容模式：Worker 与 Daemon 同账户，由插件负责启动与停止。
-            if (administrator || identity.IsSystem)
-                throw new InvalidDataException("兼容模式要求 Daemon 以普通用户运行");
+            // 插件一键部署的兼容模式：Worker 与 Daemon 同账户（包括管理员/SYSTEM），由插件负责启动与停止。
             if (self != expected)
                 throw new InvalidDataException("兼容模式要求 Worker 与 Daemon 使用同一账户");
         }
@@ -203,8 +202,9 @@ internal sealed class Program
             throw new InvalidDataException("Worker 缺少 Daemon UID");
         if (config.AllowSameAccount)
         {
-            if (uid == 0 || uid != daemonUid)
-                throw new InvalidDataException("兼容模式要求 Daemon 以非 root 用户运行");
+            // 兼容模式允许与 Daemon 同账户（含 root）；隔离性由部署方自行评估。
+            if (uid != daemonUid)
+                throw new InvalidDataException("兼容模式要求 Worker 与 Daemon 使用同一账户");
         }
         else
         {
