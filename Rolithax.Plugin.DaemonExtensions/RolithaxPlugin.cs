@@ -85,10 +85,16 @@ public sealed class RolithaxPlugin : IPlugin
         _resourceInstaller ??= new ResourceInstallService();
 
         // 三组端点共用一道请求期授权校验：配对设备凭据到期/撤销/签发链失效后立即拒绝。
+        // 校验通过后记录一次活动：规律使用时自动续签设备租约。
         var pairing = _pairing;
         var api = endpoints.MapGroup(ApiPrefix);
         api.AddEndpointFilter(async (context, next) =>
-            (object?)DeviceLeaseGuard.Reject(context.HttpContext, pairing) ?? await next(context));
+        {
+            var rejected = DeviceLeaseGuard.Reject(context.HttpContext, pairing);
+            if (rejected is not null) return rejected;
+            pairing.RecordActivity(context.HttpContext.User?.FindFirst("UserId")?.Value);
+            return await next(context);
+        });
 
         var features = new FeatureSettings();
         FeatureEndpoints.Map(api, features);

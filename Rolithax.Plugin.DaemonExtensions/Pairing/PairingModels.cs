@@ -70,6 +70,21 @@ public sealed class DeviceRecord
     public long ExpiresAt { get; set; }
     public bool Revoked { get; set; }
 
+    /// <summary>最近一次通过插件 API 认证的时间（Unix 秒）；用于判断使用是否规律。</summary>
+    public long LastSeenAt { get; set; }
+
+    /// <summary>最近一次自动续签时间（Unix 秒）；用于限制续签频率。</summary>
+    public long LastRenewedAt { get; set; }
+
+    /// <summary>活跃天数计数（滚动窗口内，见 ActiveDayWindowStart）。</summary>
+    public int ActiveDayCount { get; set; }
+
+    /// <summary>活跃天数统计窗口起点（Unix 秒）。</summary>
+    public long ActiveDayWindowStart { get; set; }
+
+    /// <summary>最近一个活跃自然日（Unix 天序号 = Unix 秒 / 86400），避免同一天重复计数。</summary>
+    public long LastActiveDay { get; set; }
+
     /// <summary>撤销/过期原因：revoked / expired / replaced / issuer-removed / issuer-revoked / user-removed / plugin-unloaded。</summary>
     public string? RevokeReason { get; set; }
 

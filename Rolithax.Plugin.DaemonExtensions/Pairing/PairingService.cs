@@ -38,6 +38,16 @@ public sealed class PairingService
     private const int MaxDeviceTtlDays = 365;
     private const string CrockfordAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
+    // 自动续签策略：使用规律（近期仍在用、且最近 7 天至少 2 个活跃日）时，在到期前把租约滚动延长；
+    // 续签本身有 12 小时冷却，长期不用的设备不会续签，短 TTL 也不会被无限延长。
+    private static readonly TimeSpan ActivityWindow = TimeSpan.FromDays(7);
+    private static readonly TimeSpan RecentActivityWindow = TimeSpan.FromDays(2);
+    private static readonly TimeSpan RenewLead = TimeSpan.FromDays(7);
+    private static readonly TimeSpan RenewCooldown = TimeSpan.FromHours(12);
+    private static readonly TimeSpan RenewExtension = TimeSpan.FromDays(7);
+    private static readonly TimeSpan ActivityPersistInterval = TimeSpan.FromSeconds(60);
+    private const int AutoRenewActiveDays = 2;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -67,6 +77,8 @@ public sealed class PairingService
     private readonly ConcurrentDictionary<string, byte> _redeemingCodes = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, IpState> _ipStates = new();
     private readonly ConcurrentDictionary<string, Queue<DateTime>> _codeIssued = new();
+    private readonly ConcurrentDictionary<string, long> _activityPersistAfter = new();
+    private readonly ConcurrentDictionary<string, byte> _activityGate = new();
     // 设备记录与 publicUrl 共用同一份插件配置；静态锁保证热重载期间新旧实例也不会交错写入。
     private static readonly object StoreLock = new();
 
@@ -144,13 +156,32 @@ public sealed class PairingService
         }
     }
 
-    public (int Code, string Message, object? Data) GetConfig(bool canEditAddress)
+    public (int Code, string Message, object? Data) GetConfig(bool canEditAddress, string? userId = null)
     {
+        object? device = null;
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            lock (StoreLock)
+            {
+                var mine = ReadDevices().FirstOrDefault(d => d.UserId == userId);
+                if (mine is not null)
+                {
+                    device = new
+                    {
+                        expiresAt = Iso(mine.ExpiresAt),
+                        activeDays = mine.ActiveDayCount,
+                        lastRenewedAt = mine.LastRenewedAt > 0 ? Iso(mine.LastRenewedAt) : null,
+                        autoRenew = true,
+                    };
+                }
+            }
+        }
         return (200, "ok", new
         {
             publicUrl = ReadPublicUrl(),
             canEditAddress,
             canManageDevices = canEditAddress,
+            device,
         });
     }
 
@@ -571,6 +602,93 @@ public sealed class PairingService
             if (ReconcileLocked(devices, Now())) WriteDevices(devices);
             return !mine.Revoked;
         }
+    }
+
+    /// <summary>
+    /// 记录一次已通过鉴权的插件 API 活动；当设备使用规律且临近到期时自动续签。
+    ///
+    /// 规律的使用指：最近一次活动在 2 天内，且在最近 7 天窗口内至少有 2 个活跃日。
+    /// 续签只在到期前 7 天发生，每次延长 7 天，并有 12 小时冷却；签发设备到期时间仍是硬上限，
+    /// 因此长期不用或刚恢复一次使用的设备不会被续签。写配置按设备 60 秒节流，避免请求高峰放大写入。
+    /// </summary>
+    public void RecordActivity(string? userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || userId == "system-admin") return;
+        if (!_activityGate.TryAdd(userId, 0)) return;
+        var now = Now();
+        try
+        {
+            if (now < _activityPersistAfter.GetOrAdd(userId, 0)) return;
+            _activityPersistAfter[userId] = now + (long)ActivityPersistInterval.TotalSeconds;
+            lock (StoreLock)
+            {
+                var devices = ReadDevices();
+                var mine = devices.FirstOrDefault(d => d.UserId == userId);
+                if (mine is null || mine.Revoked) return;
+                var previousSeen = mine.LastSeenAt;
+                TrackActivity(mine, now);
+                var renewed = TryAutoRenewLocked(devices, mine, now, previousSeen);
+                WriteDevices(devices);
+                if (renewed)
+                    Log.Info($"[Pairing] 设备自动续签：{mine.Name}（{mine.DeviceId}，到期 {Iso(mine.ExpiresAt)}）");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[Pairing] 记录设备活动失败：{ex.Message}");
+        }
+        finally
+        {
+            _activityGate.TryRemove(userId, out _);
+        }
+    }
+
+    /// <summary>更新最近活动时间与滚动窗口内的活跃天数。调用方须持有 StoreLock。</summary>
+    private static void TrackActivity(DeviceRecord device, long now)
+    {
+        device.LastSeenAt = now;
+        var day = now / 86400;
+        if (device.ActiveDayWindowStart <= 0 ||
+            now - device.ActiveDayWindowStart > (long)ActivityWindow.TotalSeconds)
+        {
+            device.ActiveDayWindowStart = now;
+            device.ActiveDayCount = 0;
+            device.LastActiveDay = 0;
+        }
+        if (day != device.LastActiveDay)
+        {
+            device.LastActiveDay = day;
+            device.ActiveDayCount = Math.Min(device.ActiveDayCount + 1, 366);
+        }
+    }
+
+    /// <summary>按规律使用策略自动续签；返回是否修改了到期时间。调用方须持有 StoreLock。</summary>
+    private bool TryAutoRenewLocked(List<DeviceRecord> devices, DeviceRecord device, long now, long previousSeen)
+    {
+        if (device.Revoked || device.ExpiresAt <= now) return false;
+        if (device.ExpiresAt - now > (long)RenewLead.TotalSeconds) return false;
+        if (device.LastRenewedAt > 0 && now - device.LastRenewedAt < (long)RenewCooldown.TotalSeconds) return false;
+        var lastSeen = previousSeen > 0 ? previousSeen : device.CreatedAt;
+        var recentlyActive = now - lastSeen <= (long)RecentActivityWindow.TotalSeconds;
+        var regular = device.ActiveDayCount >= AutoRenewActiveDays;
+        if (!recentlyActive || !regular) return false;
+
+        var cap = now + (long)MaxDeviceTtlDays * 86400;
+        var issuerDevice = devices.FirstOrDefault(p => p.UserId == device.IssuedBy);
+        if (issuerDevice is not null)
+        {
+            cap = Math.Min(cap, issuerDevice.ExpiresAt);
+        }
+        else if (Users.GetUserById(device.IssuedBy) is null)
+        {
+            // 签发者已被删除，下一次清理会撤销该设备，不继续续签。
+            return false;
+        }
+        var extended = Math.Min(Math.Max(device.ExpiresAt, now) + (long)RenewExtension.TotalSeconds, cap);
+        if (extended <= device.ExpiresAt) return false;
+        device.ExpiresAt = extended;
+        device.LastRenewedAt = now;
+        return true;
     }
 
     // ---------------- 内部 ----------------

@@ -44,7 +44,7 @@ public static class PairingEndpoints
                 return;
             }
 
-            await WriteAsync(ctx, 200, "ok", service.GetConfig(IsAdmin(user)).Data);
+            await WriteAsync(ctx, 200, "ok", service.GetConfig(IsAdmin(user), user.Id).Data);
         }).RequireAuthorization();
 
         group.MapPut("/config", async (HttpContext ctx) =>
