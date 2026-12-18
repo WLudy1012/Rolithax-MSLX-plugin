@@ -149,12 +149,12 @@ public sealed class ResourceInstallService
                 {
                     job.Token.ThrowIfCancellationRequested();
                     ValidateType(item.Type);
-                    var version = await GetJsonAsync($"https://api.modrinth.com/v3/version/{Uri.EscapeDataString(item.VersionId)}", job.Token);
+                    var version = await GetModrinthJsonAsync($"version/{Uri.EscapeDataString(item.VersionId)}", job.Token);
                     var projectId = version.RootElement.TryGetProperty("project_id", out var projectIdValue) ? projectIdValue.GetString() : null;
                     if (!string.Equals(projectId, item.ProjectId, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException($"资源版本与项目不匹配：{item.ProjectId}");
                     versions[item.ProjectId] = version;
-                    var project = await GetJsonAsync($"https://api.modrinth.com/v3/project/{Uri.EscapeDataString(item.ProjectId)}", job.Token);
+                    var project = await GetModrinthJsonAsync($"project/{Uri.EscapeDataString(item.ProjectId)}", job.Token);
                     projects[item.ProjectId] = project;
                     modrinthIdentities[item.ProjectId] = ResourceIdentity.FromProject(project.RootElement);
                 }
@@ -496,7 +496,7 @@ public sealed class ResourceInstallService
         if (identities.TryGetValue(projectId, out var cached)) return cached;
         if (!projects.TryGetValue(projectId, out var document))
         {
-            document = await GetJsonAsync($"https://api.modrinth.com/v3/project/{Uri.EscapeDataString(projectId)}", token);
+            document = await GetModrinthJsonAsync($"project/{Uri.EscapeDataString(projectId)}", token);
             projects[projectId] = document;
         }
         var tokens = ResourceIdentity.FromProject(document.RootElement);
@@ -517,12 +517,34 @@ public sealed class ResourceInstallService
         return true;
     }
 
-    private async Task<JsonDocument> GetJsonAsync(string address, CancellationToken token)
+    private async Task<JsonDocument> GetModrinthJsonAsync(string relativePath, CancellationToken token)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, ResourceMirrors.ValidateModrinthApiUrl(address));
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
-        response.EnsureSuccessStatusCode();
-        return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(token), cancellationToken: token);
+        var failures = new List<string>();
+        foreach (var address in ResourceMirrors.ModrinthApiCandidates(relativePath))
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, ResourceMirrors.ValidateModrinthApiUrl(address));
+                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+                if (!response.IsSuccessStatusCode)
+                {
+                    failures.Add($"{new Uri(address).IdnHost} HTTP {(int)response.StatusCode}");
+                    continue;
+                }
+                return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(token), cancellationToken: token);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception error)
+            {
+                failures.Add($"{new Uri(address).IdnHost}：{error.Message}");
+            }
+        }
+        throw new InvalidDataException(
+            $"无法读取 Modrinth 元数据（官方 API 与国内镜像均失败：{string.Join("；", failures)}）");
     }
 
     internal readonly record struct ExpectedHash(HashAlgorithmName Algorithm, string Value)

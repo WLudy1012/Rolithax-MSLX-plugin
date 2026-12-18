@@ -159,6 +159,11 @@ public sealed class ResourceMirrorsTests
     public void Api_urls_must_use_whitelisted_hosts()
     {
         Assert.NotNull(ResourceMirrors.ValidateModrinthApiUrl("https://api.modrinth.com/v3/version/x"));
+        Assert.NotNull(ResourceMirrors.ValidateModrinthApiUrl("https://mod.mcimirror.top/modrinth/v2/version/x"));
+        Assert.Throws<InvalidDataException>(() =>
+            ResourceMirrors.ValidateModrinthApiUrl("https://mod.mcimirror.top/curseforge/v1/mods/1"));
+        Assert.Throws<InvalidDataException>(() =>
+            ResourceMirrors.ValidateModrinthApiUrl("https://api.modrinth.com/v2/version/x"));
         Assert.Throws<InvalidDataException>(() =>
             ResourceMirrors.ValidateModrinthApiUrl("https://api.modrinth.com.evil.example/v3/version/x"));
         Assert.NotNull(ResourceMirrors.ValidateCurseForgeApiUrl("https://mod.mcimirror.top/curseforge/v1/mods/1"));
@@ -167,5 +172,26 @@ public sealed class ResourceMirrorsTests
         Assert.NotNull(ResourceMirrors.ValidateMslApiUrl("https://api.mslmc.cn/v4/software/cf_token"));
         Assert.Throws<InvalidDataException>(() =>
             ResourceMirrors.ValidateMslApiUrl("http://api.mslmc.cn/v4/software/cf_token"));
+    }
+
+    [Fact]
+    public void Modrinth_api_candidates_prefer_official_then_mcim_v2_and_reject_unsafe_paths()
+    {
+        Assert.Equal(new[]
+        {
+            "https://api.modrinth.com/v3/version/mr-v1",
+            "https://mod.mcimirror.top/modrinth/v2/version/mr-v1",
+        }, ResourceMirrors.ModrinthApiCandidates("version/mr-v1"));
+        Assert.Equal(new[]
+        {
+            "https://api.modrinth.com/v3/project/P7dR8mSH",
+            "https://mod.mcimirror.top/modrinth/v2/project/P7dR8mSH",
+        }, ResourceMirrors.ModrinthApiCandidates("project/P7dR8mSH"));
+
+        foreach (var bad in new[] { "", " ", "version", "/version/x", "../version/x", "version/../../x",
+                     "version/x?y=1", "https://evil.example/version/x", "version//x" })
+        {
+            Assert.Throws<ArgumentException>(() => ResourceMirrors.ModrinthApiCandidates(bad));
+        }
     }
 }

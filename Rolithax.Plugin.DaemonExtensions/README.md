@@ -96,7 +96,7 @@
 
 ### 来源与元数据校验
 
-- **Modrinth**：继续使用 v3 project/version 接口，校验 `project_types`/`project_type`、加载器、`game_versions`、服务端环境、依赖（required / incompatible / 固定版本）与 SHA-512（兼容 SHA-256/SHA-1），并支持整合包展开。
+- **Modrinth**：优先使用官方 v3 `project` / `version` 接口读取元数据；官方 API 不可达或失败时回退 MCIM 的 Modrinth v2 镜像（`https://mod.mcimirror.top/modrinth/v2/`，与客户端搜索/解析一致），两处都失败时返回可读错误。无论来源均重新校验 `project_types`/`project_type`、加载器、`game_versions`、服务端环境、依赖（required / incompatible / 固定版本）与 SHA-512（兼容 SHA-256/SHA-1），并支持整合包展开。
 - **CurseForge**：仅接受 `type=mod`（其它类型在 `POST /install` 时直接返回 400）。使用 MSLAPI 公共令牌 `GET https://api.mslmc.cn/v4/software/cf_token`，将其 `data` Base64 解码后作为 `x-api-key`（仅内存缓存约 12 小时；401/403 时失效并刷新一次）；优先经 MCIM 镜像 `https://mod.mcimirror.top/curseforge/v1/` 读取 mod 与单文件元数据，失败时回退官方 API `https://api.curseforge.com/v1/`。**不需要个人 CurseForge API Key**，令牌只放在请求头中，不写日志、不进错误信息。
 - CurseForge 文件必须 `isAvailable != false`，`gameVersions` 包含请求的 Minecraft 版本与对应加载器（Forge / NeoForge / Fabric / Quilt / LiteLoader / Cauldron），非纯客户端（含 `Client` 时必须同时含 `Server`），带 `algo=1` 的 40 位十六进制 SHA-1 摘要，且文件名为安全的 `.jar`。依赖中 `relationType=3`（必需）必须出现在同一请求批次的 CurseForge 模组中（带固定版本要求时版本必须一致），`relationType=5`（不兼容）不得与批次中共存；embedded（1/6）与 optional 等其它关系忽略。
 - **跨来源依赖等价复用**：与共享解析器一致，按 `slug` 与规范化名称（去首尾空白、小写、连续空白折叠为单空格）识别 Modrinth / CurseForge 的同一模组。同来源未选中的必需依赖会再查询对应来源的依赖项目元数据：若身份与另一来源已选项重叠且没有固定版本要求，则视为已满足；固定版本要求不会由另一来源放宽，不兼容依赖命中另一来源已选项同样阻断。依赖元数据查询结果不加入已选身份集合。
@@ -148,4 +148,4 @@
 dotnet test ./Rolithax.Plugin.DaemonExtensions.Tests -p:MSLX_SDK_DIR=<MSLX.SDK 目录>
 ```
 
-测试用内存实现替身替换 Daemon 的用户与插件配置，覆盖并发更新、派生凭据、设备替换、期限与卸载、签发者失效、安装限额，以及 CurseForge 元数据/依赖/摘要/文件名校验、镜像候选顺序与主机白名单、Modrinth 文件及整合包 manifest 候选回退。
+测试用内存实现替身替换 Daemon 的用户与插件配置，覆盖并发更新、派生凭据、设备替换、期限与卸载、签发者失效、安装限额，以及 CurseForge 元数据/依赖/摘要/文件名校验、镜像候选顺序与主机白名单、Modrinth 官方元数据失败→MCIM v2 镜像回退、Modrinth 文件及整合包 manifest 候选回退。

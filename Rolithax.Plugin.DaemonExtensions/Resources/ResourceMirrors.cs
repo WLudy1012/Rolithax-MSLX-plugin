@@ -13,6 +13,8 @@ internal static class ResourceMirrors
     public const string ForgeCdnHost = "edge.forgecdn.net";
     public const string MediaFilezHost = "mediafilez.forgecdn.net";
     public const string ModrinthApiHost = "api.modrinth.com";
+    public const string ModrinthOfficialApiBase = "https://api.modrinth.com/v3/";
+    public const string ModrinthMirrorApiBase = "https://mod.mcimirror.top/modrinth/v2/";
     public const string CurseForgeApiHost = "api.curseforge.com";
     public const string MslApiHost = "api.mslmc.cn";
 
@@ -126,9 +128,34 @@ internal static class ResourceMirrors
         if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
             uri.UserInfo.Length > 0 || !uri.IsDefaultPort)
             throw new InvalidDataException("Modrinth API 地址无效");
-        if (!string.Equals(uri.IdnHost, ModrinthApiHost, StringComparison.OrdinalIgnoreCase))
+        var host = uri.IdnHost.ToLowerInvariant();
+        var allowed = (host == ModrinthApiHost && uri.AbsolutePath.StartsWith("/v3/", StringComparison.Ordinal)) ||
+            (host == McimHost && uri.AbsolutePath.StartsWith("/modrinth/v2/", StringComparison.Ordinal));
+        if (!allowed)
             throw new InvalidDataException("Modrinth API 域名无效");
         return uri;
+    }
+
+    /// <summary>
+    /// Modrinth 安装校验元数据：官方 v3 优先，失败回退 MCIM 的 Modrinth v2 镜像（与客户端搜索/解析一致）。
+    /// 相对路径必须是受控的 'version/{id}' 或 'project/{id}'，不允许绝对地址或路径穿越。
+    /// </summary>
+    public static List<string> ModrinthApiCandidates(string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath) || relativePath.StartsWith('/') ||
+            relativePath.Contains("://", StringComparison.Ordinal))
+            throw new ArgumentException("Modrinth API 相对路径无效", nameof(relativePath));
+        var trimmed = relativePath.Trim();
+        if (trimmed.Any(ch => char.IsControl(ch) || ch is '?' or '#'))
+            throw new ArgumentException("Modrinth API 相对路径无效", nameof(relativePath));
+        var segments = trimmed.Split('/');
+        if (segments.Length < 2 || segments.Any(segment => segment.Length == 0 || segment is "." or ".."))
+            throw new ArgumentException("Modrinth API 相对路径无效", nameof(relativePath));
+        return new List<string>
+        {
+            ModrinthOfficialApiBase + trimmed,
+            ModrinthMirrorApiBase + trimmed,
+        };
     }
 
     internal static Uri ValidateCurseForgeApiUrl(string address)
