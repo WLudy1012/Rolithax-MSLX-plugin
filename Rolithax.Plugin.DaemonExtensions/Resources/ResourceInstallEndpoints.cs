@@ -43,6 +43,11 @@ public sealed class ResourceInstallService
             throw new ArgumentException("实例编号或资源数量无效");
         if (request.Items.Any(item => item is null || string.IsNullOrWhiteSpace(item.ProjectId) || string.IsNullOrWhiteSpace(item.VersionId)))
             throw new ArgumentException("资源项目或版本编号为空");
+        if (string.IsNullOrWhiteSpace(request.GameVersion))
+            throw new ArgumentException("缺少目标 Minecraft 版本，无法校验资源兼容性");
+        if (string.IsNullOrWhiteSpace(request.Loader) &&
+            request.Items.Any(item => item.Type is "mod" or "plugin" or "modpack"))
+            throw new ArgumentException("缺少目标加载器，无法校验模组/插件/整合包兼容性");
         foreach (var item in request.Items)
         {
             var provider = NormalizeProvider(item.Provider);

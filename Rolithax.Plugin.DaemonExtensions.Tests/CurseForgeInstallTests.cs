@@ -343,6 +343,22 @@ public sealed class CurseForgeInstallTests : IDisposable
     }
 
     [Fact]
+    public void Start_rejects_missing_target_game_version_or_loader_before_network()
+    {
+        var handler = new FakeHandler(_ => Status(HttpStatusCode.InternalServerError));
+        using var client = new HttpClient(handler);
+        var service = new ResourceInstallService(client);
+
+        var missingVersion = Assert.Throws<ArgumentException>(() =>
+            service.Start("tester", Server(), new ResourceInstallRequest(1, "", "fabric", [ModItem()])));
+        Assert.Contains("Minecraft 版本", missingVersion.Message);
+        var missingLoader = Assert.Throws<ArgumentException>(() =>
+            service.Start("tester", Server(), new ResourceInstallRequest(1, "1.20.1", "", [ModItem()])));
+        Assert.Contains("加载器", missingLoader.Message);
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
     public async Task CurseForge_missing_required_dependency_fails_job_before_download()
     {
         var data = Encoding.UTF8.GetBytes("dependency-payload");
