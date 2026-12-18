@@ -57,6 +57,11 @@ jobs:
           $ver = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '' }
           # pack.ps1 会先发布各平台 Worker 并内嵌进插件 DLL，再打包插件。
           ./Rolithax.Plugin.DaemonExtensions/pack.ps1 -SdkDir "$env:GITHUB_WORKSPACE/MSLX-dev/MSLX.SDK" -Version $ver
+          if ($LASTEXITCODE -ne 0) { throw '插件打包失败' }
+          $dll = Resolve-Path 'Rolithax.Plugin.DaemonExtensions/dist/Rolithax.Plugin.DaemonExtensions.dll'
+          $assemblyVersion = [Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString(3)
+          Write-Host "插件程序集版本：$assemblyVersion"
+          if ($ver -and $assemblyVersion -ne $ver) { throw "插件程序集版本 $assemblyVersion 与 tag $ver 不一致" }
 
       - name: 上传插件构建产物
         uses: actions/upload-artifact@v7
