@@ -126,6 +126,10 @@ public sealed class ResourceInstallService
         var versions = new Dictionary<string, JsonDocument>(StringComparer.OrdinalIgnoreCase);
         var projects = new Dictionary<string, JsonDocument>(StringComparer.OrdinalIgnoreCase);
         var curseForgeFiles = new Dictionary<string, CurseForgeFileInfo>(StringComparer.Ordinal);
+        var modrinthIdentities = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var curseForgeIdentities = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var modrinthSelected = new Dictionary<string, ResourceInstallItem>(StringComparer.OrdinalIgnoreCase);
+        var curseForgeSelected = new Dictionary<string, string>(StringComparer.Ordinal);
         var instanceLock = _instanceLocks.GetOrAdd(job.Root, _ => new SemaphoreSlim(1, 1));
         var lockHeld = false;
         var preserveStage = false;
@@ -140,8 +144,7 @@ public sealed class ResourceInstallService
 
             if (modrinthItems.Count > 0)
             {
-                var selected = new Dictionary<string, ResourceInstallItem>(StringComparer.OrdinalIgnoreCase);
-                foreach (var item in modrinthItems) selected.Add(item.ProjectId, item);
+                foreach (var item in modrinthItems) modrinthSelected.Add(item.ProjectId, item);
                 foreach (var item in modrinthItems)
                 {
                     job.Token.ThrowIfCancellationRequested();
@@ -151,14 +154,14 @@ public sealed class ResourceInstallService
                     if (!string.Equals(projectId, item.ProjectId, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException($"资源版本与项目不匹配：{item.ProjectId}");
                     versions[item.ProjectId] = version;
-                    projects[item.ProjectId] = await GetJsonAsync($"https://api.modrinth.com/v3/project/{Uri.EscapeDataString(item.ProjectId)}", job.Token);
+                    var project = await GetJsonAsync($"https://api.modrinth.com/v3/project/{Uri.EscapeDataString(item.ProjectId)}", job.Token);
+                    projects[item.ProjectId] = project;
+                    modrinthIdentities[item.ProjectId] = ResourceIdentity.FromProject(project.RootElement);
                 }
-                ValidateDependencies(modrinthItems, selected, versions, request.GameVersion, request.Loader);
             }
 
             if (curseForgeItems.Count > 0)
             {
-                var selected = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var item in curseForgeItems)
                 {
                     if (!string.Equals(item.Type, "mod", StringComparison.Ordinal))
@@ -166,7 +169,7 @@ public sealed class ResourceInstallService
                     if (!CurseForgeCompatibility.TryParseId(item.ProjectId, out var projectId) ||
                         !CurseForgeCompatibility.TryParseId(item.VersionId, out var fileId))
                         throw new InvalidDataException("CurseForge 项目编号与文件编号必须为正整数");
-                    if (!selected.TryAdd(projectId.ToString(CultureInfo.InvariantCulture), fileId.ToString(CultureInfo.InvariantCulture)))
+                    if (!curseForgeSelected.TryAdd(projectId.ToString(CultureInfo.InvariantCulture), fileId.ToString(CultureInfo.InvariantCulture)))
                         throw new InvalidDataException($"CurseForge 资源 {projectId} 在安装批次中重复出现");
                 }
                 foreach (var item in curseForgeItems)
@@ -175,12 +178,47 @@ public sealed class ResourceInstallService
                     _ = CurseForgeCompatibility.TryParseId(item.ProjectId, out var projectId);
                     _ = CurseForgeCompatibility.TryParseId(item.VersionId, out var fileId);
                     using var projectDocument = await _curseForge.GetModAsync(projectId, job.Token);
-                    CurseForgeCompatibility.ValidateProject(CurseForgeCompatibility.UnwrapData(projectDocument.RootElement), projectId);
+                    var projectRoot = CurseForgeCompatibility.UnwrapData(projectDocument.RootElement);
+                    CurseForgeCompatibility.ValidateProject(projectRoot, projectId);
+                    curseForgeIdentities[projectId.ToString(CultureInfo.InvariantCulture)] = ResourceIdentity.FromProject(projectRoot);
                     using var fileDocument = await _curseForge.GetFileAsync(projectId, fileId, job.Token);
                     var fileRoot = CurseForgeCompatibility.UnwrapData(fileDocument.RootElement);
-                    var info = CurseForgeCompatibility.ParseFile(fileRoot, projectId, fileId, request.GameVersion, request.Loader);
-                    CurseForgeCompatibility.ValidateDependencies(info, selected);
-                    curseForgeFiles[projectId.ToString(CultureInfo.InvariantCulture)] = info;
+                    curseForgeFiles[projectId.ToString(CultureInfo.InvariantCulture)] =
+                        CurseForgeCompatibility.ParseFile(fileRoot, projectId, fileId, request.GameVersion, request.Loader);
+                }
+            }
+
+            // 跨来源等价复用只在“已选请求项”之间进行；依赖元数据查询结果不加入已选身份集合。
+            var modrinthSelectedIdentities = ResourceIdentity.Union(modrinthIdentities.Values);
+            var curseForgeSelectedIdentities = ResourceIdentity.Union(curseForgeIdentities.Values);
+
+            if (modrinthItems.Count > 0)
+            {
+                await ValidateModrinthDependenciesAsync(modrinthItems, modrinthSelected, versions, projects,
+                    modrinthIdentities, curseForgeSelectedIdentities, request.GameVersion, request.Loader, job.Token);
+            }
+
+            if (curseForgeItems.Count > 0)
+            {
+                async Task<IReadOnlySet<string>> LoadCurseForgeDependencyIdentityAsync(long modId, CancellationToken token)
+                {
+                    var key = modId.ToString(CultureInfo.InvariantCulture);
+                    if (curseForgeIdentities.TryGetValue(key, out var cached)) return cached;
+                    using var document = await _curseForge.GetModAsync(modId, token);
+                    var root = CurseForgeCompatibility.UnwrapData(document.RootElement);
+                    CurseForgeCompatibility.ValidateDependencyProject(root, modId);
+                    var tokens = ResourceIdentity.FromProject(root);
+                    curseForgeIdentities[key] = tokens;
+                    return tokens;
+                }
+
+                foreach (var item in curseForgeItems)
+                {
+                    job.Token.ThrowIfCancellationRequested();
+                    _ = CurseForgeCompatibility.TryParseId(item.ProjectId, out var projectId);
+                    var key = projectId.ToString(CultureInfo.InvariantCulture);
+                    await CurseForgeCompatibility.ValidateDependenciesAsync(curseForgeFiles[key], curseForgeSelected,
+                        modrinthSelectedIdentities, LoadCurseForgeDependencyIdentityAsync, job.Token);
                 }
             }
 
@@ -377,8 +415,13 @@ public sealed class ResourceInstallService
         InstallBudget budget, CancellationToken token, Action<int> onProgress, string label) =>
         DownloadWithFallbackAsync(addresses, path, ExpectedHash.Parse(hashes), expectedSize, budget, token, onProgress, label);
 
-    private static void ValidateDependencies(IReadOnlyList<ResourceInstallItem> items, Dictionary<string, ResourceInstallItem> selected,
-        Dictionary<string, JsonDocument> versions, string gameVersion, string loader)
+    private async Task ValidateModrinthDependenciesAsync(IReadOnlyList<ResourceInstallItem> items,
+        Dictionary<string, ResourceInstallItem> selected,
+        Dictionary<string, JsonDocument> versions,
+        Dictionary<string, JsonDocument> projects,
+        Dictionary<string, HashSet<string>> identities,
+        IReadOnlySet<string> otherProviderIdentities,
+        string gameVersion, string loader, CancellationToken token)
     {
         foreach (var item in items)
         {
@@ -390,15 +433,88 @@ public sealed class ResourceInstallService
                 var projectId = dependency.TryGetProperty("project_id", out var project) ? project.GetString() : null;
                 var kind = dependency.TryGetProperty("dependency_type", out var type) ? type.GetString() : null;
                 if (string.IsNullOrWhiteSpace(projectId) || string.IsNullOrWhiteSpace(kind)) continue;
-                if (kind == "required" && !selected.ContainsKey(projectId))
+                if (kind == "required")
+                {
+                    if (selected.TryGetValue(projectId, out var chosen))
+                    {
+                        if (TryReadModrinthRequiredVersion(dependency, out var requiredVersion) &&
+                            !string.Equals(chosen.VersionId, requiredVersion, StringComparison.Ordinal))
+                            throw new InvalidDataException($"依赖 {projectId} 需要指定版本");
+                        continue;
+                    }
+                    if (otherProviderIdentities.Count > 0)
+                    {
+                        var (tokens, error) = await TryLoadModrinthIdentityAsync(projectId, projects, identities, token);
+                        if (tokens is not null && ResourceIdentity.Overlaps(tokens, otherProviderIdentities))
+                        {
+                            if (TryReadModrinthRequiredVersion(dependency, out _))
+                                throw new InvalidDataException($"缺少必需依赖 {projectId}：固定版本不能由其它来源的等价资源满足");
+                            continue;
+                        }
+                        if (error is not null)
+                            throw new InvalidDataException($"缺少必需依赖 {projectId}（无法读取依赖元数据：{error.Message}）", error);
+                    }
                     throw new InvalidDataException($"缺少必需依赖 {projectId}");
-                if (kind == "incompatible" && selected.ContainsKey(projectId))
-                    throw new InvalidDataException($"资源 {item.ProjectId} 与 {projectId} 不兼容");
-                if (kind == "required" && dependency.TryGetProperty("version_id", out var requiredVersion) &&
-                    selected.TryGetValue(projectId, out var chosen) && chosen.VersionId != requiredVersion.GetString())
-                    throw new InvalidDataException($"依赖 {projectId} 需要指定版本");
+                }
+                if (kind == "incompatible")
+                {
+                    if (selected.ContainsKey(projectId))
+                        throw new InvalidDataException($"资源 {item.ProjectId} 与 {projectId} 不兼容");
+                    if (otherProviderIdentities.Count > 0)
+                    {
+                        var (tokens, error) = await TryLoadModrinthIdentityAsync(projectId, projects, identities, token);
+                        if (tokens is not null && ResourceIdentity.Overlaps(tokens, otherProviderIdentities))
+                            throw new InvalidDataException($"资源 {item.ProjectId} 与 {projectId} 不兼容");
+                        if (error is not null)
+                            throw new InvalidDataException($"无法检查 {item.ProjectId} 的不兼容依赖 {projectId}（{error.Message}）", error);
+                    }
+                }
             }
         }
+    }
+
+    private async Task<(HashSet<string>? Tokens, Exception? Error)> TryLoadModrinthIdentityAsync(string projectId,
+        Dictionary<string, JsonDocument> projects, Dictionary<string, HashSet<string>> identities, CancellationToken token)
+    {
+        try
+        {
+            return (await GetModrinthProjectIdentityAsync(projectId, projects, identities, token), null);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception error) when (ResourceIdentity.IsLookupFailure(error))
+        {
+            return (null, error);
+        }
+    }
+
+    private async Task<HashSet<string>> GetModrinthProjectIdentityAsync(string projectId,
+        Dictionary<string, JsonDocument> projects, Dictionary<string, HashSet<string>> identities, CancellationToken token)
+    {
+        if (identities.TryGetValue(projectId, out var cached)) return cached;
+        if (!projects.TryGetValue(projectId, out var document))
+        {
+            document = await GetJsonAsync($"https://api.modrinth.com/v3/project/{Uri.EscapeDataString(projectId)}", token);
+            projects[projectId] = document;
+        }
+        var tokens = ResourceIdentity.FromProject(document.RootElement);
+        identities[projectId] = tokens;
+        return tokens;
+    }
+
+    private static bool TryReadModrinthRequiredVersion(JsonElement dependency, out string versionId)
+    {
+        versionId = string.Empty;
+        if (!dependency.TryGetProperty("version_id", out var value) || value.ValueKind == JsonValueKind.Null) return false;
+        if (value.ValueKind == JsonValueKind.String)
+        {
+            versionId = value.GetString() ?? string.Empty;
+            return true;
+        }
+        versionId = value.GetRawText();
+        return true;
     }
 
     private async Task<JsonDocument> GetJsonAsync(string address, CancellationToken token)
@@ -556,10 +672,74 @@ public sealed class ResourceInstallService
     internal static string GetWorldName(string root, InstanceLayout layout)
     {
         var file = Path.Combine(root, layout.ServerPropertiesPath.Replace('/', Path.DirectorySeparatorChar));
-        if (!File.Exists(file)) return "world";
-        var line = File.ReadLines(file).FirstOrDefault(row => row.StartsWith("level-name=", StringComparison.Ordinal));
-        var name = line?.Split('=', 2)[1].Trim();
-        return string.IsNullOrWhiteSpace(name) ? "world" : SafeRelative(name);
+        var fromProperties = File.Exists(file) ? ReadPropertyLevelName(file) : null;
+        if (!string.IsNullOrWhiteSpace(fromProperties)) return SafeRelative(fromProperties);
+        var fromMetadata = ReadInstanceMetadataLevelName(root);
+        return !string.IsNullOrWhiteSpace(fromMetadata) ? SafeRelative(fromMetadata) : "world";
+    }
+
+    /// <summary>
+    /// 解析 server.properties 的 level-name：忽略空行与 #/! 注释，键去首尾空白，支持 '=' 与 ':' 分隔符。
+    /// 只取首个 level-name 条目；值为空时返回 null，交由实例元数据或默认 world 兜底。
+    /// </summary>
+    internal static string? ReadLevelNameFromProperties(IEnumerable<string> lines)
+    {
+        foreach (var raw in lines)
+        {
+            var line = raw.Trim();
+            if (line.Length == 0 || line[0] is '#' or '!') continue;
+            var separator = FindPropertySeparator(line);
+            if (separator <= 0) continue;
+            var key = line[..separator].Trim();
+            if (!key.Equals("level-name", StringComparison.OrdinalIgnoreCase)) continue;
+            var value = line[(separator + 1)..].Trim();
+            return value.Length == 0 ? null : value;
+        }
+        return null;
+    }
+
+    private static int FindPropertySeparator(string line)
+    {
+        for (var i = 0; i < line.Length; i++)
+        {
+            if (line[i] is not ('=' or ':')) continue;
+            var backslashes = 0;
+            for (var j = i - 1; j >= 0 && line[j] == '\\'; j--) backslashes++;
+            if (backslashes % 2 == 0) return i;
+        }
+        return -1;
+    }
+
+    private static string? ReadPropertyLevelName(string file)
+    {
+        try
+        {
+            return ReadLevelNameFromProperties(File.ReadLines(file));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static string? ReadInstanceMetadataLevelName(string root)
+    {
+        var file = Path.Combine(root, "instance.json");
+        if (!File.Exists(file)) return null;
+        try
+        {
+            if (new FileInfo(file).Length is <= 0 or > 4 * 1024 * 1024) return null;
+            using var document = JsonDocument.Parse(File.ReadAllBytes(file));
+            if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                !document.RootElement.TryGetProperty("levelName", out var value) ||
+                value.ValueKind != JsonValueKind.String) return null;
+            var name = value.GetString()?.Trim();
+            return string.IsNullOrWhiteSpace(name) ? null : name;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+        {
+            return null;
+        }
     }
 
     private static string SafeLeaf(string value)

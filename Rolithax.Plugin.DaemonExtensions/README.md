@@ -92,13 +92,14 @@
 | GET | `/install/{id}` | 查询任务进度与安装文件清单 |
 | POST | `/install/{id}/cancel` | 请求取消尚未结束的任务 |
 
-支持 `mod`、`plugin`、`datapack`、`modpack` 四种类型（CurseForge 仅支持 `mod`）。整合包只安装服务端可用文件以及 `server-overrides/`（没有时使用 `overrides/`）；拒绝超出大小上限、没有可信摘要、穿越实例目录或经过符号链接的安装目标。
+支持 `mod`、`plugin`、`datapack`、`modpack` 四种类型（CurseForge 仅支持 `mod`）。整合包只安装服务端可用文件以及 `server-overrides/`（没有时使用 `overrides/`）；拒绝超出大小上限、没有可信摘要、穿越实例目录或经过符号链接的安装目标。数据包世界名读取实例 `server.properties` 的 `level-name`：忽略注释、键值两侧空白，兼容 `=` 与 `:` 分隔符；值为空或缺失时回退实例目录 `instance.json` 的 `levelName`，最后回退 `world`。
 
 ### 来源与元数据校验
 
 - **Modrinth**：继续使用 v3 project/version 接口，校验 `project_types`/`project_type`、加载器、`game_versions`、服务端环境、依赖（required / incompatible / 固定版本）与 SHA-512（兼容 SHA-256/SHA-1），并支持整合包展开。
 - **CurseForge**：仅接受 `type=mod`（其它类型在 `POST /install` 时直接返回 400）。使用 MSLAPI 公共令牌 `GET https://api.mslmc.cn/v4/software/cf_token`，将其 `data` Base64 解码后作为 `x-api-key`（仅内存缓存约 12 小时；401/403 时失效并刷新一次）；优先经 MCIM 镜像 `https://mod.mcimirror.top/curseforge/v1/` 读取 mod 与单文件元数据，失败时回退官方 API `https://api.curseforge.com/v1/`。**不需要个人 CurseForge API Key**，令牌只放在请求头中，不写日志、不进错误信息。
 - CurseForge 文件必须 `isAvailable != false`，`gameVersions` 包含请求的 Minecraft 版本与对应加载器（Forge / NeoForge / Fabric / Quilt / LiteLoader / Cauldron），非纯客户端（含 `Client` 时必须同时含 `Server`），带 `algo=1` 的 40 位十六进制 SHA-1 摘要，且文件名为安全的 `.jar`。依赖中 `relationType=3`（必需）必须出现在同一请求批次的 CurseForge 模组中（带固定版本要求时版本必须一致），`relationType=5`（不兼容）不得与批次中共存；embedded（1/6）与 optional 等其它关系忽略。
+- **跨来源依赖等价复用**：与共享解析器一致，按 `slug` 与规范化名称（去首尾空白、小写、连续空白折叠为单空格）识别 Modrinth / CurseForge 的同一模组。同来源未选中的必需依赖会再查询对应来源的依赖项目元数据：若身份与另一来源已选项重叠且没有固定版本要求，则视为已满足；固定版本要求不会由另一来源放宽，不兼容依赖命中另一来源已选项同样阻断。依赖元数据查询结果不加入已选身份集合。
 
 ### 下载与镜像
 
