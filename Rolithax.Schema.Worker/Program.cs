@@ -227,6 +227,30 @@ internal sealed class Program
             !LocalDirectory(directory) || (File.GetUnixFileMode(directory) &
                 (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite | UnixFileMode.OtherRead | UnixFileMode.OtherExecute)) != 0)
             throw new InvalidDataException("Worker socket 需要独立受保护目录");
+        // 上次进程被强杀（例如插件停止/更新时 SIGKILL）不会执行 finally，旧 socket 文件会残留并导致 Bind 失败。
+        // 目录已由 LocalDirectory 确认受保护；若旧 socket 没有活跃监听者则清理，有活跃 Worker 时拒绝重复启动。
+        if (Path.Exists(path))
+        {
+            try
+            {
+                using var probe = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+                probe.Connect(new UnixDomainSocketEndPoint(path));
+                throw new InvalidDataException("已有 Worker 在该 socket 上运行");
+            }
+            catch (SocketException)
+            {
+                // 旧 socket 无监听者，按残留文件清理。
+            }
+            catch (IOException)
+            {
+                // 同上：连接被拒绝或路径遗留。
+            }
+            try { File.Delete(path); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                throw new InvalidDataException("Worker socket 路径无法清理", error);
+            }
+        }
         using var listener = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         listener.Bind(new UnixDomainSocketEndPoint(path));
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite);

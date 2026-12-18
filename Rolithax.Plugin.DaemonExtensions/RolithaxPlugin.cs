@@ -77,6 +77,7 @@ public sealed class RolithaxPlugin : IPlugin
 
     public void OnUnload()
     {
+        _pairing?.DeviceInvalidated -= OnDeviceInvalidated;
         _pairing?.Shutdown();
         _resourceInstaller?.Shutdown();
         _workerDeployment?.Stop();
@@ -103,11 +104,17 @@ public sealed class RolithaxPlugin : IPlugin
 
         var features = new FeatureSettings();
         FeatureEndpoints.Map(api, features);
-        PairingEndpoints.Map(features.Guard(api.MapGroup("/pair"), "pairing"), _pairing, "", _workerDeployment);
+        _pairing.DeviceInvalidated -= OnDeviceInvalidated;
+        _pairing.DeviceInvalidated += OnDeviceInvalidated;
+        PairingEndpoints.Map(features.Guard(api.MapGroup("/pair"), "pairing"), _pairing, "", null);
+        if (_workerDeployment is not null)
+            PairingEndpoints.MapWorker(api.MapGroup("/pair"), _workerDeployment, "");
         ServerIconEndpoints.Map(features.Guard(api.MapGroup("/icon"), "serverIcon"), _serverIcon, "");
         ResourceInstallEndpoints.Map(features.Guard(api.MapGroup("/resources"), "resourceInstall"), _resourceInstaller, "");
         SchemaEndpoints.Map(api.MapGroup("/schema"), features, pairing);
 
         global::MSLX.SDK.MSLX.Logger.Info($"[{PluginId}] Rolithax 扩展已挂载配对、图标和资源安装接口");
     }
+
+    private void OnDeviceInvalidated(string userId) => _resourceInstaller?.CancelForUser(userId);
 }

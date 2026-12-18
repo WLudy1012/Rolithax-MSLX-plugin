@@ -266,6 +266,42 @@ public class CredentialLifetimeTests
     }
 
     [Fact]
+    public void Guard_rejects_an_expired_device_even_if_deleting_the_user_fails()
+    {
+        using var f = new PairingFixture();
+        var device = f.Pair(TestHost.AddUser("root", "admin"), ttlDays: 3);
+        f.Advance(TimeSpan.FromDays(3) + TimeSpan.FromSeconds(1));
+        TestHost.Users.FailDelete = true;
+
+        var rejection = DeviceLeaseGuard.Reject(ContextFor(device.UserId), f.Service);
+
+        var status = Assert.IsAssignableFrom<IStatusCodeHttpResult>(rejection);
+        Assert.Equal(401, status.StatusCode);
+        Assert.NotNull(TestHost.Users.GetUserById(device.UserId));
+
+        TestHost.Users.FailDelete = false;
+        Assert.NotNull(DeviceLeaseGuard.Reject(ContextFor(device.UserId), f.Service));
+        Assert.Null(TestHost.Users.GetUserById(device.UserId));
+        Assert.Equal("expired", PairingFixture.Record(device).RevokeReason);
+    }
+
+    [Fact]
+    public void Guard_rejects_an_orphan_paired_account_even_if_deleting_it_fails()
+    {
+        using var f = new PairingFixture();
+        var orphan = TestHost.AddUser("pair_dqwertyuiop", "admin");
+        orphan.Name = "配对设备 lost";
+        TestHost.Users.FailDelete = true;
+
+        Assert.False(f.Service.IsCredentialActive(orphan.Id));
+        Assert.NotNull(TestHost.Users.GetUserById(orphan.Id));
+
+        TestHost.Users.FailDelete = false;
+        Assert.False(f.Service.IsCredentialActive(orphan.Id));
+        Assert.Null(TestHost.Users.GetUserById(orphan.Id));
+    }
+
+    [Fact]
     public void Guard_ignores_anonymous_and_ordinary_users()
     {
         using var f = new PairingFixture();

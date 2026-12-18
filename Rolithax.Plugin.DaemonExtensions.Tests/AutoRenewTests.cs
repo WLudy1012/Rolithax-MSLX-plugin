@@ -66,6 +66,31 @@ public class AutoRenewTests
     }
 
     [Fact]
+    public void Returning_after_a_three_day_gap_does_not_renew_on_the_second_request()
+    {
+        using var f = new PairingFixture();
+        var admin = TestHost.AddUser("root", "admin");
+        var device = f.Pair(admin, ttlDays: 12);
+        var initialExpiry = PairingFixture.Record(device).ExpiresAt;
+
+        f.Advance(TimeSpan.FromDays(1));
+        f.Service.RecordActivity(device.UserId);
+        f.Advance(TimeSpan.FromDays(1));
+        f.Service.RecordActivity(device.UserId);
+        // 闲置 4 天后恢复使用：中断前有活跃日记录，但这是一次新的使用段，不应续签。
+        f.Advance(TimeSpan.FromDays(4));
+        f.Service.RecordActivity(device.UserId);
+        Assert.Equal(initialExpiry, PairingFixture.Record(device).ExpiresAt);
+
+        // 61 秒后的第二次请求仍属于同一恢复日，活跃天数只有 1，不应被误判为规律使用。
+        f.Advance(TimeSpan.FromSeconds(61));
+        f.Service.RecordActivity(device.UserId);
+        var record = PairingFixture.Record(device);
+        Assert.Equal(initialExpiry, record.ExpiresAt);
+        Assert.Equal(1, record.ActiveDayCount);
+    }
+
+    [Fact]
     public void Revoked_device_never_renews()
     {
         using var f = new PairingFixture();

@@ -37,7 +37,12 @@ async function run(action: 'deploy' | 'start' | 'stop') {
   } catch (e: any) {
     error.value = e?.message || '操作失败';
     MessagePlugin.error(error.value);
-    await load();
+    // 刷新状态但保留本次操作错误，让卡片能展示失败原因与日志路径；不覆盖最新的错误提示。
+    try {
+      status.value = await getWorkerStatus();
+    } catch {
+      // 状态读取失败时仍保留操作错误
+    }
   } finally {
     busy.value = false;
   }

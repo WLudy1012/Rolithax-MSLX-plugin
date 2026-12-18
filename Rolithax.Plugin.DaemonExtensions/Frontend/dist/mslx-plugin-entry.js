@@ -1,12 +1,12 @@
-(function(){"use strict";try{if(typeof document<"u"){var a=document.createElement("style");a.appendChild(document.createTextNode(".rolithax-title{color:var(--td-text-color-primary)}.rolithax-muted{color:var(--td-text-color-secondary)}.rolithax-placeholder{color:var(--td-text-color-placeholder)}@keyframes t-spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}.t-icon{display:inline-block;vertical-align:middle;width:1em;height:1em}.t-icon:before{font-family:unset}.t-icon-loading{animation:t-spin 1s linear infinite}.t-icon.t-size-s,i.t-size-s{font-size:14px}.t-icon.t-size-m,i.t-size-m{font-size:16px}.t-icon.t-size-l,i.t-size-l{font-size:18px}.pairing-card[data-v-26424039]{container-type:inline-size}.pairing-layout[data-v-26424039]{display:flex;flex-direction:column;gap:24px}.rolithax-qr-col[data-v-26424039]{width:100%}.rolithax-qr-box[data-v-26424039]{display:flex;width:240px;height:240px;background:#fff}.rolithax-qr-mask[data-v-26424039]{position:absolute;inset:0;background:#000000b3;color:#fff}.rolithax-expired[data-v-26424039]{color:var(--td-error-color)}.rolithax-copy-field[data-v-26424039]{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--td-component-border);border-radius:6px;background:var(--td-bg-color-secondarycontainer);color:var(--td-text-color-primary);font-family:monospace}@container (min-width: 650px){.pairing-layout[data-v-26424039]{flex-direction:row}.rolithax-qr-col[data-v-26424039]{width:260px}}.absolute[data-v-26424039]{position:absolute}.fixed[data-v-26424039]{position:fixed}.relative[data-v-26424039]{position:relative}.m-0[data-v-26424039]{margin:0}.h-5[data-v-26424039]{height:1.25rem}.min-w-0[data-v-26424039]{min-width:0}.w-1\\.5[data-v-26424039]{width:.375rem}.w-full[data-v-26424039]{width:100%}.flex[data-v-26424039]{display:flex}.flex-1[data-v-26424039]{flex:1 1 0%}.shrink-0[data-v-26424039]{flex-shrink:0}.flex-col[data-v-26424039]{flex-direction:column}.items-center[data-v-26424039]{align-items:center}.self-start[data-v-26424039]{align-self:flex-start}.justify-center[data-v-26424039]{justify-content:center}.gap-1[data-v-26424039]{gap:.25rem}.gap-2[data-v-26424039]{gap:.5rem}.gap-3[data-v-26424039]{gap:.75rem}.gap-4[data-v-26424039]{gap:1rem}.gap-5[data-v-26424039]{gap:1.25rem}.overflow-hidden[data-v-26424039]{overflow:hidden}.border[data-v-26424039]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-26424039]{border-color:var(--td-component-border)}.rounded-2xl[data-v-26424039]{border-radius:1rem}.rounded-full[data-v-26424039]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-26424039]{background-color:var(--color-primary)}.p-5[data-v-26424039]{padding:1.25rem}.px-6[data-v-26424039]{padding-left:1.5rem;padding-right:1.5rem}.text-center[data-v-26424039]{text-align:center}.text-left[data-v-26424039]{text-align:left}.text-base[data-v-26424039]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-26424039]{font-size:.875rem;line-height:1.25rem}.text-xs[data-v-26424039]{font-size:.75rem;line-height:1rem}.font-bold[data-v-26424039]{font-weight:700}.tracking-widest[data-v-26424039]{letter-spacing:.1em}.font-mono[data-v-26424039]{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.shadow-sm[data-v-26424039]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.\\@container[data-v-26424039]{container-type:inline-size}@media(min-width:640px){.sm\\:p-6[data-v-26424039]{padding:1.5rem}}@media(min-width:768px){.md\\:flex-row[data-v-26424039]{flex-direction:row}}.fixed[data-v-89157c85]{position:fixed}.relative[data-v-89157c85]{position:relative}.m-0[data-v-89157c85]{margin:0}.h-5[data-v-89157c85]{height:1.25rem}.min-w-0[data-v-89157c85]{min-width:0}.w-1\\.5[data-v-89157c85]{width:.375rem}.w-full[data-v-89157c85]{width:100%}.flex[data-v-89157c85]{display:flex}.flex-col[data-v-89157c85]{flex-direction:column}.flex-wrap[data-v-89157c85]{flex-wrap:wrap}.items-center[data-v-89157c85]{align-items:center}.justify-between[data-v-89157c85]{justify-content:space-between}.gap-2[data-v-89157c85]{gap:.5rem}.gap-3[data-v-89157c85]{gap:.75rem}.gap-4[data-v-89157c85]{gap:1rem}.gap-5[data-v-89157c85]{gap:1.25rem}.overflow-x-auto[data-v-89157c85]{overflow-x:auto}.border[data-v-89157c85]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-89157c85]{border-color:var(--td-component-border)}.rounded-2xl[data-v-89157c85]{border-radius:1rem}.rounded-full[data-v-89157c85]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-89157c85]{background-color:var(--color-primary)}.p-5[data-v-89157c85]{padding:1.25rem}.text-base[data-v-89157c85]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-89157c85]{font-size:.875rem;line-height:1.25rem}.font-bold[data-v-89157c85]{font-weight:700}.shadow-sm[data-v-89157c85]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}@media(min-width:640px){.sm\\:p-6[data-v-89157c85]{padding:1.5rem}}.feature-row[data-v-e104453c]{padding:16px 0;border-top:1px solid var(--td-component-border)}.feature-row[data-v-e104453c]:last-child{padding-bottom:0}.relative[data-v-e104453c]{position:relative}.m-0[data-v-e104453c]{margin:0}.mb-0[data-v-e104453c]{margin-bottom:0}.mt-1[data-v-e104453c]{margin-top:.25rem}.mt-2[data-v-e104453c]{margin-top:.5rem}.h-5[data-v-e104453c]{height:1.25rem}.min-w-0[data-v-e104453c]{min-width:0}.w-1\\.5[data-v-e104453c]{width:.375rem}.flex[data-v-e104453c]{display:flex}.flex-col[data-v-e104453c]{flex-direction:column}.items-center[data-v-e104453c]{align-items:center}.justify-between[data-v-e104453c]{justify-content:space-between}.gap-3[data-v-e104453c]{gap:.75rem}.gap-4[data-v-e104453c]{gap:1rem}.gap-5[data-v-e104453c]{gap:1.25rem}.border[data-v-e104453c]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-e104453c]{border-color:var(--td-component-border)}.rounded-2xl[data-v-e104453c]{border-radius:1rem}.rounded-full[data-v-e104453c]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-e104453c]{background-color:var(--color-primary)}.p-5[data-v-e104453c]{padding:1.25rem}.text-base[data-v-e104453c]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-e104453c]{font-size:.875rem;line-height:1.25rem}.text-\\[var\\(--td-error-color\\)\\][data-v-e104453c]{color:var(--td-error-color)}.font-bold[data-v-e104453c]{font-weight:700}.font-medium[data-v-e104453c]{font-weight:500}.shadow-sm[data-v-e104453c]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}@media(min-width:640px){.sm\\:p-6[data-v-e104453c]{padding:1.5rem}}.relative[data-v-cc3ac179]{position:relative}.m-0[data-v-cc3ac179]{margin:0}.mb-0[data-v-cc3ac179]{margin-bottom:0}.mt-2[data-v-cc3ac179]{margin-top:.5rem}.h-5[data-v-cc3ac179]{height:1.25rem}.w-1\\.5[data-v-cc3ac179]{width:.375rem}.flex[data-v-cc3ac179]{display:flex}.flex-col[data-v-cc3ac179]{flex-direction:column}.flex-wrap[data-v-cc3ac179]{flex-wrap:wrap}.items-center[data-v-cc3ac179]{align-items:center}.gap-2[data-v-cc3ac179]{gap:.5rem}.gap-3[data-v-cc3ac179]{gap:.75rem}.gap-5[data-v-cc3ac179]{gap:1.25rem}.gap-x-6[data-v-cc3ac179]{column-gap:1.5rem}.gap-y-2[data-v-cc3ac179]{row-gap:.5rem}.break-all[data-v-cc3ac179]{word-break:break-all}.border[data-v-cc3ac179]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-cc3ac179]{border-color:var(--td-component-border)}.rounded-2xl[data-v-cc3ac179]{border-radius:1rem}.rounded-full[data-v-cc3ac179]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-cc3ac179]{background-color:var(--color-primary)}.p-5[data-v-cc3ac179]{padding:1.25rem}.text-base[data-v-cc3ac179]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-cc3ac179]{font-size:.875rem;line-height:1.25rem}.text-xs[data-v-cc3ac179]{font-size:.75rem;line-height:1rem}.text-\\[var\\(--td-error-color\\)\\][data-v-cc3ac179]{color:var(--td-error-color)}.text-\\[var\\(--td-success-color\\)\\][data-v-cc3ac179]{color:var(--td-success-color)}.text-\\[var\\(--td-warning-color\\)\\][data-v-cc3ac179]{color:var(--td-warning-color)}.font-bold[data-v-cc3ac179]{font-weight:700}.shadow-sm[data-v-cc3ac179]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.outline[data-v-cc3ac179]{outline-style:solid}@media(min-width:640px){.sm\\:p-6[data-v-cc3ac179]{padding:1.5rem}}@unocss;.rolithax-page[data-v-c477ed01]{color:var(--td-text-color-primary);padding-bottom:8px;min-width:0}.rolithax-content[data-v-c477ed01]{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}.rolithax-main[data-v-c477ed01]{min-width:0}@media(min-width:1100px){.rolithax-content[data-v-c477ed01]:not(.rolithax-content-wide){grid-template-columns:minmax(0,1fr) minmax(280px,340px)}}.rolithax-error[data-v-c477ed01]{color:var(--td-error-color)}.rolithax-fade-enter-active[data-v-c477ed01],.rolithax-fade-leave-active[data-v-c477ed01]{transition:opacity .2s ease,transform .2s ease}.rolithax-fade-enter-from[data-v-c477ed01],.rolithax-fade-leave-to[data-v-c477ed01]{opacity:0;transform:translateY(10px)}.relative[data-v-c477ed01]{position:relative}.grid[data-v-c477ed01]{display:grid}.m-0[data-v-c477ed01]{margin:0}.mb-0[data-v-c477ed01]{margin-bottom:0}.mt-1[data-v-c477ed01]{margin-top:.25rem}.h-10[data-v-c477ed01]{height:2.5rem}.w-10[data-v-c477ed01]{width:2.5rem}.flex[data-v-c477ed01]{display:flex}.flex-col[data-v-c477ed01]{flex-direction:column}.transform[data-v-c477ed01]{transform:translate(var(--un-translate-x)) translateY(var(--un-translate-y)) translateZ(var(--un-translate-z)) rotate(var(--un-rotate)) rotateX(var(--un-rotate-x)) rotateY(var(--un-rotate-y)) rotate(var(--un-rotate-z)) skew(var(--un-skew-x)) skewY(var(--un-skew-y)) scaleX(var(--un-scale-x)) scaleY(var(--un-scale-y)) scaleZ(var(--un-scale-z))}.items-center[data-v-c477ed01]{align-items:center}.self-start[data-v-c477ed01]{align-self:flex-start}.justify-between[data-v-c477ed01]{justify-content:space-between}.gap-1[data-v-c477ed01]{gap:.25rem}.gap-3[data-v-c477ed01]{gap:.75rem}.gap-4[data-v-c477ed01]{gap:1rem}.gap-5[data-v-c477ed01]{gap:1.25rem}.border[data-v-c477ed01]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-c477ed01]{border-color:var(--td-component-border)}.rounded-2xl[data-v-c477ed01]{border-radius:1rem}.object-contain[data-v-c477ed01]{object-fit:contain}.p-5[data-v-c477ed01]{padding:1.25rem}.text-lg[data-v-c477ed01]{font-size:1.125rem;line-height:1.75rem}.text-sm[data-v-c477ed01]{font-size:.875rem;line-height:1.25rem}.font-bold[data-v-c477ed01]{font-weight:700}.shadow-sm[data-v-c477ed01]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.transition[data-v-c477ed01]{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease[data-v-c477ed01]{transition-timing-function:cubic-bezier(.4,0,.2,1)}@media(min-width:640px){.sm\\:flex-row[data-v-c477ed01]{flex-direction:row}.sm\\:items-center[data-v-c477ed01]{align-items:center}.sm\\:p-6[data-v-c477ed01]{padding:1.5rem}}@media(min-width:1280px){.xl\\:self-auto[data-v-c477ed01]{align-self:auto}}")),document.head.appendChild(a)}}catch(t){console.error("vite-plugin-css-injected-by-js",t)}})();
-function xe(t) {
+(function(){"use strict";try{if(typeof document<"u"){var a=document.createElement("style");a.appendChild(document.createTextNode(".rolithax-title{color:var(--td-text-color-primary)}.rolithax-muted{color:var(--td-text-color-secondary)}.rolithax-placeholder{color:var(--td-text-color-placeholder)}@keyframes t-spin{0%{transform:rotate(0)}to{transform:rotate(360deg)}}.t-icon{display:inline-block;vertical-align:middle;width:1em;height:1em}.t-icon:before{font-family:unset}.t-icon-loading{animation:t-spin 1s linear infinite}.t-icon.t-size-s,i.t-size-s{font-size:14px}.t-icon.t-size-m,i.t-size-m{font-size:16px}.t-icon.t-size-l,i.t-size-l{font-size:18px}.pairing-card[data-v-26424039]{container-type:inline-size}.pairing-layout[data-v-26424039]{display:flex;flex-direction:column;gap:24px}.rolithax-qr-col[data-v-26424039]{width:100%}.rolithax-qr-box[data-v-26424039]{display:flex;width:240px;height:240px;background:#fff}.rolithax-qr-mask[data-v-26424039]{position:absolute;inset:0;background:#000000b3;color:#fff}.rolithax-expired[data-v-26424039]{color:var(--td-error-color)}.rolithax-copy-field[data-v-26424039]{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--td-component-border);border-radius:6px;background:var(--td-bg-color-secondarycontainer);color:var(--td-text-color-primary);font-family:monospace}@container (min-width: 650px){.pairing-layout[data-v-26424039]{flex-direction:row}.rolithax-qr-col[data-v-26424039]{width:260px}}.absolute[data-v-26424039]{position:absolute}.fixed[data-v-26424039]{position:fixed}.relative[data-v-26424039]{position:relative}.m-0[data-v-26424039]{margin:0}.h-5[data-v-26424039]{height:1.25rem}.min-w-0[data-v-26424039]{min-width:0}.w-1\\.5[data-v-26424039]{width:.375rem}.w-full[data-v-26424039]{width:100%}.flex[data-v-26424039]{display:flex}.flex-1[data-v-26424039]{flex:1 1 0%}.shrink-0[data-v-26424039]{flex-shrink:0}.flex-col[data-v-26424039]{flex-direction:column}.items-center[data-v-26424039]{align-items:center}.self-start[data-v-26424039]{align-self:flex-start}.justify-center[data-v-26424039]{justify-content:center}.gap-1[data-v-26424039]{gap:.25rem}.gap-2[data-v-26424039]{gap:.5rem}.gap-3[data-v-26424039]{gap:.75rem}.gap-4[data-v-26424039]{gap:1rem}.gap-5[data-v-26424039]{gap:1.25rem}.overflow-hidden[data-v-26424039]{overflow:hidden}.border[data-v-26424039]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-26424039]{border-color:var(--td-component-border)}.rounded-2xl[data-v-26424039]{border-radius:1rem}.rounded-full[data-v-26424039]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-26424039]{background-color:var(--color-primary)}.p-5[data-v-26424039]{padding:1.25rem}.px-6[data-v-26424039]{padding-left:1.5rem;padding-right:1.5rem}.text-center[data-v-26424039]{text-align:center}.text-left[data-v-26424039]{text-align:left}.text-base[data-v-26424039]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-26424039]{font-size:.875rem;line-height:1.25rem}.text-xs[data-v-26424039]{font-size:.75rem;line-height:1rem}.font-bold[data-v-26424039]{font-weight:700}.tracking-widest[data-v-26424039]{letter-spacing:.1em}.font-mono[data-v-26424039]{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.shadow-sm[data-v-26424039]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.\\@container[data-v-26424039]{container-type:inline-size}@media(min-width:640px){.sm\\:p-6[data-v-26424039]{padding:1.5rem}}@media(min-width:768px){.md\\:flex-row[data-v-26424039]{flex-direction:row}}.fixed[data-v-89157c85]{position:fixed}.relative[data-v-89157c85]{position:relative}.m-0[data-v-89157c85]{margin:0}.h-5[data-v-89157c85]{height:1.25rem}.min-w-0[data-v-89157c85]{min-width:0}.w-1\\.5[data-v-89157c85]{width:.375rem}.w-full[data-v-89157c85]{width:100%}.flex[data-v-89157c85]{display:flex}.flex-col[data-v-89157c85]{flex-direction:column}.flex-wrap[data-v-89157c85]{flex-wrap:wrap}.items-center[data-v-89157c85]{align-items:center}.justify-between[data-v-89157c85]{justify-content:space-between}.gap-2[data-v-89157c85]{gap:.5rem}.gap-3[data-v-89157c85]{gap:.75rem}.gap-4[data-v-89157c85]{gap:1rem}.gap-5[data-v-89157c85]{gap:1.25rem}.overflow-x-auto[data-v-89157c85]{overflow-x:auto}.border[data-v-89157c85]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-89157c85]{border-color:var(--td-component-border)}.rounded-2xl[data-v-89157c85]{border-radius:1rem}.rounded-full[data-v-89157c85]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-89157c85]{background-color:var(--color-primary)}.p-5[data-v-89157c85]{padding:1.25rem}.text-base[data-v-89157c85]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-89157c85]{font-size:.875rem;line-height:1.25rem}.font-bold[data-v-89157c85]{font-weight:700}.shadow-sm[data-v-89157c85]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}@media(min-width:640px){.sm\\:p-6[data-v-89157c85]{padding:1.5rem}}.feature-row[data-v-e104453c]{padding:16px 0;border-top:1px solid var(--td-component-border)}.feature-row[data-v-e104453c]:last-child{padding-bottom:0}.relative[data-v-e104453c]{position:relative}.m-0[data-v-e104453c]{margin:0}.mb-0[data-v-e104453c]{margin-bottom:0}.mt-1[data-v-e104453c]{margin-top:.25rem}.mt-2[data-v-e104453c]{margin-top:.5rem}.h-5[data-v-e104453c]{height:1.25rem}.min-w-0[data-v-e104453c]{min-width:0}.w-1\\.5[data-v-e104453c]{width:.375rem}.flex[data-v-e104453c]{display:flex}.flex-col[data-v-e104453c]{flex-direction:column}.items-center[data-v-e104453c]{align-items:center}.justify-between[data-v-e104453c]{justify-content:space-between}.gap-3[data-v-e104453c]{gap:.75rem}.gap-4[data-v-e104453c]{gap:1rem}.gap-5[data-v-e104453c]{gap:1.25rem}.border[data-v-e104453c]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-e104453c]{border-color:var(--td-component-border)}.rounded-2xl[data-v-e104453c]{border-radius:1rem}.rounded-full[data-v-e104453c]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-e104453c]{background-color:var(--color-primary)}.p-5[data-v-e104453c]{padding:1.25rem}.text-base[data-v-e104453c]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-e104453c]{font-size:.875rem;line-height:1.25rem}.text-\\[var\\(--td-error-color\\)\\][data-v-e104453c]{color:var(--td-error-color)}.font-bold[data-v-e104453c]{font-weight:700}.font-medium[data-v-e104453c]{font-weight:500}.shadow-sm[data-v-e104453c]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}@media(min-width:640px){.sm\\:p-6[data-v-e104453c]{padding:1.5rem}}.relative[data-v-f0721e8e]{position:relative}.m-0[data-v-f0721e8e]{margin:0}.mb-0[data-v-f0721e8e]{margin-bottom:0}.mt-2[data-v-f0721e8e]{margin-top:.5rem}.h-5[data-v-f0721e8e]{height:1.25rem}.w-1\\.5[data-v-f0721e8e]{width:.375rem}.flex[data-v-f0721e8e]{display:flex}.flex-col[data-v-f0721e8e]{flex-direction:column}.flex-wrap[data-v-f0721e8e]{flex-wrap:wrap}.items-center[data-v-f0721e8e]{align-items:center}.gap-2[data-v-f0721e8e]{gap:.5rem}.gap-3[data-v-f0721e8e]{gap:.75rem}.gap-5[data-v-f0721e8e]{gap:1.25rem}.gap-x-6[data-v-f0721e8e]{column-gap:1.5rem}.gap-y-2[data-v-f0721e8e]{row-gap:.5rem}.break-all[data-v-f0721e8e]{word-break:break-all}.border[data-v-f0721e8e]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-f0721e8e]{border-color:var(--td-component-border)}.rounded-2xl[data-v-f0721e8e]{border-radius:1rem}.rounded-full[data-v-f0721e8e]{border-radius:9999px}.bg-\\[var\\(--color-primary\\)\\][data-v-f0721e8e]{background-color:var(--color-primary)}.p-5[data-v-f0721e8e]{padding:1.25rem}.text-base[data-v-f0721e8e]{font-size:1rem;line-height:1.5rem}.text-sm[data-v-f0721e8e]{font-size:.875rem;line-height:1.25rem}.text-xs[data-v-f0721e8e]{font-size:.75rem;line-height:1rem}.text-\\[var\\(--td-error-color\\)\\][data-v-f0721e8e]{color:var(--td-error-color)}.text-\\[var\\(--td-success-color\\)\\][data-v-f0721e8e]{color:var(--td-success-color)}.text-\\[var\\(--td-warning-color\\)\\][data-v-f0721e8e]{color:var(--td-warning-color)}.font-bold[data-v-f0721e8e]{font-weight:700}.shadow-sm[data-v-f0721e8e]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.outline[data-v-f0721e8e]{outline-style:solid}@media(min-width:640px){.sm\\:p-6[data-v-f0721e8e]{padding:1.5rem}}@unocss;.rolithax-page[data-v-c477ed01]{color:var(--td-text-color-primary);padding-bottom:8px;min-width:0}.rolithax-content[data-v-c477ed01]{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}.rolithax-main[data-v-c477ed01]{min-width:0}@media(min-width:1100px){.rolithax-content[data-v-c477ed01]:not(.rolithax-content-wide){grid-template-columns:minmax(0,1fr) minmax(280px,340px)}}.rolithax-error[data-v-c477ed01]{color:var(--td-error-color)}.rolithax-fade-enter-active[data-v-c477ed01],.rolithax-fade-leave-active[data-v-c477ed01]{transition:opacity .2s ease,transform .2s ease}.rolithax-fade-enter-from[data-v-c477ed01],.rolithax-fade-leave-to[data-v-c477ed01]{opacity:0;transform:translateY(10px)}.relative[data-v-c477ed01]{position:relative}.grid[data-v-c477ed01]{display:grid}.m-0[data-v-c477ed01]{margin:0}.mb-0[data-v-c477ed01]{margin-bottom:0}.mt-1[data-v-c477ed01]{margin-top:.25rem}.h-10[data-v-c477ed01]{height:2.5rem}.w-10[data-v-c477ed01]{width:2.5rem}.flex[data-v-c477ed01]{display:flex}.flex-col[data-v-c477ed01]{flex-direction:column}.transform[data-v-c477ed01]{transform:translate(var(--un-translate-x)) translateY(var(--un-translate-y)) translateZ(var(--un-translate-z)) rotate(var(--un-rotate)) rotateX(var(--un-rotate-x)) rotateY(var(--un-rotate-y)) rotate(var(--un-rotate-z)) skew(var(--un-skew-x)) skewY(var(--un-skew-y)) scaleX(var(--un-scale-x)) scaleY(var(--un-scale-y)) scaleZ(var(--un-scale-z))}.items-center[data-v-c477ed01]{align-items:center}.self-start[data-v-c477ed01]{align-self:flex-start}.justify-between[data-v-c477ed01]{justify-content:space-between}.gap-1[data-v-c477ed01]{gap:.25rem}.gap-3[data-v-c477ed01]{gap:.75rem}.gap-4[data-v-c477ed01]{gap:1rem}.gap-5[data-v-c477ed01]{gap:1.25rem}.border[data-v-c477ed01]{border-width:1px}.border-\\[var\\(--td-component-border\\)\\][data-v-c477ed01]{border-color:var(--td-component-border)}.rounded-2xl[data-v-c477ed01]{border-radius:1rem}.object-contain[data-v-c477ed01]{object-fit:contain}.p-5[data-v-c477ed01]{padding:1.25rem}.text-lg[data-v-c477ed01]{font-size:1.125rem;line-height:1.75rem}.text-sm[data-v-c477ed01]{font-size:.875rem;line-height:1.25rem}.font-bold[data-v-c477ed01]{font-weight:700}.shadow-sm[data-v-c477ed01]{--un-shadow:var(--un-shadow-inset) 0 1px 2px 0 var(--un-shadow-color, rgb(0 0 0 / .05));box-shadow:var(--un-ring-offset-shadow),var(--un-ring-shadow),var(--un-shadow)}.transition[data-v-c477ed01]{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease[data-v-c477ed01]{transition-timing-function:cubic-bezier(.4,0,.2,1)}@media(min-width:640px){.sm\\:flex-row[data-v-c477ed01]{flex-direction:row}.sm\\:items-center[data-v-c477ed01]{align-items:center}.sm\\:p-6[data-v-c477ed01]{padding:1.5rem}}@media(min-width:1280px){.xl\\:self-auto[data-v-c477ed01]{align-self:auto}}")),document.head.appendChild(a)}}catch(e){console.error("vite-plugin-css-injected-by-js",e)}})();
+function be(t) {
   return t && t.__esModule && Object.prototype.hasOwnProperty.call(t, "default") ? t.default : t;
 }
 var W, q;
-function be() {
+function Ee() {
   return q || (q = 1, W = Vue), W;
 }
-var e = be();
+var e = Ee();
 function U(t) {
   "@babel/helpers - typeof";
   return U = typeof Symbol == "function" && typeof Symbol.iterator == "symbol" ? function(l) {
@@ -15,7 +15,7 @@ function U(t) {
     return l && typeof Symbol == "function" && l.constructor === Symbol && l !== Symbol.prototype ? "symbol" : typeof l;
   }, U(t);
 }
-function Ee(t, l) {
+function Ne(t, l) {
   if (U(t) != "object" || !t) return t;
   var n = t[Symbol.toPrimitive];
   if (n !== void 0) {
@@ -25,12 +25,12 @@ function Ee(t, l) {
   }
   return (l === "string" ? String : Number)(t);
 }
-function Ne(t) {
-  var l = Ee(t, "string");
+function Ve(t) {
+  var l = Ne(t, "string");
   return U(l) == "symbol" ? l : l + "";
 }
 function L(t, l, n) {
-  return (l = Ne(l)) in t ? Object.defineProperty(t, l, {
+  return (l = Ve(l)) in t ? Object.defineProperty(t, l, {
     value: n,
     enumerable: !0,
     configurable: !0,
@@ -61,33 +61,33 @@ function G(t) {
 var Y = (t) => {
   var l = ["clipRule", "fillRule", "maskType", "strokeLinecap", "strokeWidth"];
   return l.includes(t) ? t.replace(/([a-z0-9]|(?=[A-Z]))([A-Z])/g, "$1-$2").toLowerCase() : t;
-}, Ve = (t, l) => {
+}, _e = (t, l) => {
   var n = t.split(".")[1], a = /^overlapMask(Id|Url)_(.+)$/.exec(n);
   if (a) {
     var u = "".concat(l.overlapMaskPrefix, "-overlap-").concat(a[2]);
     return a[1] === "Url" ? "url(#".concat(u, ")") : u;
   }
   return l[n];
-}, se = (t, l) => {
+}, ce = (t, l) => {
   var n = {};
   if (t.attrs)
     for (var [a, u] of Object.entries(t.attrs))
-      typeof u == "string" && u.startsWith("props.") ? n[Y(a)] = Ve(u, l) : n[Y(a)] = u;
+      typeof u == "string" && u.startsWith("props.") ? n[Y(a)] = _e(u, l) : n[Y(a)] = u;
   t.tag === "svg" && (n.class = l.class, n.style = l.style, n.onClick = l.onClick);
-  var f = t.children ? t.children.map((s) => se(s, l)) : [];
+  var f = t.children ? t.children.map((s) => ce(s, l)) : [];
   return e.h(t.tag, n, f);
 }, $ = (t, l) => {
   var n = "t-icon-".concat(l.iconId, "-instance-").concat(l.overlapMaskInstanceId);
-  return se(t, G(G({}, l), {}, {
+  return ce(t, G(G({}, l), {}, {
     overlapMaskPrefix: n
   }));
-}, _e = "t", Pe = {
-  classPrefix: _e
+}, Pe = "t", Me = {
+  classPrefix: Pe
 };
-function Me() {
+function Se() {
   var {
     classPrefix: t
-  } = Pe;
+  } = Me;
   return {
     SIZE: {
       default: "",
@@ -117,7 +117,7 @@ function Me() {
   };
 }
 function j(t) {
-  var l = Me().SIZE, n = e.computed(() => t.value in l ? l[t.value] : ""), a = e.computed(() => t.value === void 0 || t.value in l ? {} : {
+  var l = Se().SIZE, n = e.computed(() => t.value in l ? l[t.value] : ""), a = e.computed(() => t.value === void 0 || t.value in l ? {} : {
     fontSize: t.value
   });
   return {
@@ -146,7 +146,7 @@ function J(t) {
   }
   return t;
 }
-var Se = {
+var Ae = {
   tag: "svg",
   attrs: {
     fill: "none",
@@ -222,7 +222,7 @@ var Se = {
       }
     }]
   }]
-}, Ae = e.defineComponent({
+}, Ie = e.defineComponent({
   name: "CopyIcon",
   props: {
     size: {
@@ -273,7 +273,7 @@ var Se = {
       iconId: "copy",
       overlapMaskInstanceId: r
     }));
-    return () => $(Se, E.value);
+    return () => $(Ae, E.value);
   }
 });
 function ee(t, l) {
@@ -297,7 +297,7 @@ function te(t) {
   }
   return t;
 }
-var Ie = {
+var Oe = {
   tag: "svg",
   attrs: {
     fill: "none",
@@ -401,7 +401,7 @@ var Ie = {
       }]
     }]
   }]
-}, ce = e.defineComponent({
+}, ue = e.defineComponent({
   name: "QrcodeIcon",
   props: {
     size: {
@@ -452,7 +452,7 @@ var Ie = {
       iconId: "qrcode",
       overlapMaskInstanceId: r
     }));
-    return () => $(Ie, E.value);
+    return () => $(Oe, E.value);
   }
 });
 function re(t, l) {
@@ -476,7 +476,7 @@ function ae(t) {
   }
   return t;
 }
-var Oe = {
+var Re = {
   tag: "svg",
   attrs: {
     fill: "none",
@@ -500,7 +500,7 @@ var Oe = {
       }
     }]
   }]
-}, ue = e.defineComponent({
+}, de = e.defineComponent({
   name: "RefreshIcon",
   props: {
     size: {
@@ -551,7 +551,7 @@ var Oe = {
       iconId: "refresh",
       overlapMaskInstanceId: r
     }));
-    return () => $(Oe, E.value);
+    return () => $(Re, E.value);
   }
 });
 function oe(t, l) {
@@ -575,7 +575,7 @@ function ne(t) {
   }
   return t;
 }
-var Re = {
+var Be = {
   tag: "svg",
   attrs: {
     fill: "none",
@@ -671,7 +671,7 @@ var Re = {
       }
     }]
   }]
-}, Be = e.defineComponent({
+}, De = e.defineComponent({
   name: "UsergroupIcon",
   props: {
     size: {
@@ -722,22 +722,22 @@ var Re = {
       iconId: "usergroup",
       overlapMaskInstanceId: r
     }));
-    return () => $(Re, E.value);
+    return () => $(Be, E.value);
   }
 }), F, le;
-function De() {
+function Te() {
   return le || (le = 1, F = mslxRequest), F;
 }
-var Te = De();
-const S = /* @__PURE__ */ xe(Te);
-async function de(t, l) {
+var ze = Te();
+const S = /* @__PURE__ */ be(ze);
+async function fe(t, l) {
   const a = (await S.put({ url: t, data: l }, { isReturnNativeResponse: !0 }))?.data;
   if (a?.code !== 200 || a.data == null)
     throw new Error(a?.message || "服务端返回了无效响应");
   return a.data;
 }
-const fe = "/api/plugin/mslx-plugin-rolithax/features";
-function ve(t) {
+const ve = "/api/plugin/mslx-plugin-rolithax/features";
+function me(t) {
   if (typeof t?.pairing != "boolean" || typeof t.serverIcon != "boolean" || typeof t.resourceInstall != "boolean")
     throw new Error("扩展 API 状态无效");
   return {
@@ -747,39 +747,39 @@ function ve(t) {
     hostTasks: t.hostTasks === !0
   };
 }
-async function me() {
-  return ve(await S.get({ url: fe }));
+async function he() {
+  return me(await S.get({ url: ve }));
 }
-async function ze(t, l) {
-  return ve(await de(`${fe}/${t}`, { enabled: l }));
+async function Ue(t, l) {
+  return me(await fe(`${ve}/${t}`, { enabled: l }));
 }
 const O = "/api/plugin/mslx-plugin-rolithax/pair";
-async function Ue() {
+async function Le() {
   return await S.get({ url: `${O}/config` });
 }
-async function Le(t) {
-  return de(`${O}/config`, { publicUrl: t });
-}
 async function He(t) {
+  return fe(`${O}/config`, { publicUrl: t });
+}
+async function $e(t) {
   return await S.post({
     url: `${O}/codes`,
     data: t
   });
 }
-async function $e() {
+async function je() {
   return await S.get({
     url: `${O}/devices`
   });
 }
-async function je(t) {
+async function We(t) {
   return await S.post({
     url: `${O}/devices/${encodeURIComponent(t)}/revoke`
   });
 }
-async function We() {
+async function Fe() {
   return (await S.get({ url: "/api/instance/list" }) || []).map((l) => ({ label: `${l.name} (#${l.id})`, value: `server:${l.id}` }));
 }
-async function Fe() {
+async function ie() {
   return await S.get({ url: `${O}/worker` });
 }
 async function Ze() {
@@ -791,9 +791,9 @@ async function Qe() {
 async function qe() {
   return await S.post({ url: `${O}/worker/stop` });
 }
-var Z, ie;
+var Z, se;
 function Ke() {
-  return ie || (ie = 1, Z = TDesign), Z;
+  return se || (se = 1, Z = TDesign), Z;
 }
 var V = Ke();
 var A = function() {
@@ -1210,7 +1210,7 @@ var z = D, Ge = 0;
 function Ye(t) {
   return t || "v-".concat(Ge++);
 }
-var he = "L", Xe = 100, ge = 0, Je = 0.1, et = 2, pe = {
+var ge = "L", Xe = 100, pe = 0, Je = 0.1, et = 2, Ce = {
   L: z.QrCode.Ecc.LOW,
   M: z.QrCode.Ecc.MEDIUM,
   Q: z.QrCode.Ecc.QUARTILE,
@@ -1223,8 +1223,8 @@ var he = "L", Xe = 100, ge = 0, Je = 0.1, et = 2, pe = {
   }
   return !0;
 })();
-function Ce(t) {
-  return t in pe;
+function ye(t) {
+  return t in Ce;
 }
 function rt(t, l, n) {
   var a = l > 0 ? t[l - 1][n] : !1, u = l < t.length - 1 ? t[l + 1][n] : !1, f = n > 0 ? t[l][n - 1] : !1, s = n < t[l].length - 1 ? t[l][n + 1] : !1;
@@ -1268,13 +1268,13 @@ function nt(t, l, n, a) {
   var u = a.width, f = a.height, s = a.x, r = a.y, o = t.length + n * 2, i = Math.floor(l * Je), c = o / l, v = (u || i) * c, d = (f || i) * c, m = s == null ? t.length / 2 - v / 2 : s * c, h = r == null ? t.length / 2 - d / 2 : r * c, p = (a.borderRadius || 0) * c;
   return { x: m, y: h, h: d, w: v, borderRadius: p };
 }
-function ye(t) {
+function ke(t) {
   var l = e.computed(function() {
     var r;
-    return ((r = t.margin) !== null && r !== void 0 ? r : ge) >>> 0;
+    return ((r = t.margin) !== null && r !== void 0 ? r : pe) >>> 0;
   }), n = e.computed(function() {
-    var r = Ce(t.level) ? t.level : he;
-    return z.QrCode.encodeText(t.value, pe[r]).getModules();
+    var r = ye(t.level) ? t.level : ge;
+    return z.QrCode.encodeText(t.value, Ce[r]).getModules();
   }), a = e.computed(function() {
     return n.value.length + l.value * 2;
   }), u = e.computed(function() {
@@ -1304,7 +1304,7 @@ function ye(t) {
   });
   return { margin: l, numCells: a, cells: n, fgPath: u, imageProps: f, imageBorderProps: s };
 }
-function ke(t, l) {
+function we(t, l) {
   var n = document.createElement("a");
   n.download = l, n.href = t, document.body.appendChild(n), n.click(), document.body.removeChild(n);
 }
@@ -1320,9 +1320,9 @@ var Q = {
   },
   level: {
     type: String,
-    default: he,
+    default: ge,
     validator: function(t) {
-      return Ce(t);
+      return ye(t);
     }
   },
   background: {
@@ -1335,7 +1335,7 @@ var Q = {
   },
   margin: {
     type: Number,
-    default: ge,
+    default: pe,
     validator: function(t) {
       return t >= 0;
     }
@@ -1387,7 +1387,7 @@ var Q = {
   name: "QRCodeSvg",
   props: Q,
   setup: function(t, l) {
-    var n = ye(t), a = n.numCells, u = n.fgPath, f = n.imageProps, s = n.imageBorderProps, r = e.ref(), o = Ye(t.id), i = "qrcode.vue-gradient-".concat(o), c = "qrcode.vue-logo-clip-path-".concat(o), v = e.computed(function() {
+    var n = ke(t), a = n.numCells, u = n.fgPath, f = n.imageProps, s = n.imageBorderProps, r = e.ref(), o = Ye(t.id), i = "qrcode.vue-gradient-".concat(o), c = "qrcode.vue-logo-clip-path-".concat(o), v = e.computed(function() {
       if (!t.gradient)
         return null;
       var h = t.gradientType === "linear" ? {
@@ -1438,7 +1438,7 @@ var Q = {
       download: function(h) {
         h === void 0 && (h = "qrcode.svg");
         var p = r.value;
-        p && ke(m(p), h);
+        p && we(m(p), h);
       }
     }), function() {
       return e.h("svg", {
@@ -1476,7 +1476,7 @@ var Q = {
   name: "QRCodeCanvas",
   props: Q,
   setup: function(t, l) {
-    var n = ye(t), a = n.margin, u = n.cells, f = n.numCells, s = n.fgPath, r = n.imageProps, o = n.imageBorderProps, i = e.ref(null), c = e.ref(null), v = function(m, h, p, k, y, E) {
+    var n = ke(t), a = n.margin, u = n.cells, f = n.numCells, s = n.fgPath, r = n.imageProps, o = n.imageBorderProps, i = e.ref(null), c = e.ref(null), v = function(m, h, p, k, y, E) {
       m.beginPath(), m.roundRect ? m.roundRect(h, p, k, y, E) : m.rect(h, p, k, y);
     }, d = function() {
       var m = t.size, h = t.background, p = t.foreground, k = t.gradient, y = t.gradientType, E = t.gradientStartColor, g = t.gradientEndColor, C = i.value;
@@ -1490,8 +1490,8 @@ var Q = {
           } else
             x.fillStyle = p;
           tt ? x.fill(new Path2D(s.value)) : u.value.forEach(function(R, T) {
-            R.forEach(function(P, we) {
-              P && x.fillRect(we + a.value, T + a.value, 1, 1);
+            R.forEach(function(P, xe) {
+              P && x.fillRect(xe + a.value, T + a.value, 1, 1);
             });
           });
           var I = t.imageSettings.src && _ && _.naturalWidth !== 0 && _.naturalHeight !== 0;
@@ -1514,7 +1514,7 @@ var Q = {
       download: function(m) {
         m === void 0 && (m = "qrcode.png");
         var h = i.value;
-        h && ke(h.toDataURL("image/png"), m);
+        h && we(h.toDataURL("image/png"), m);
       }
     }), function() {
       return e.h(e.Fragment, [
@@ -1577,7 +1577,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
     }), u = e.ref(l.config.publicUrl), f = e.ref(!1), s = e.computed(() => a.publicUrl.trim() !== u.value), r = e.ref([]), o = e.ref(!1);
     async function i() {
       try {
-        o.value = !0, r.value = await We();
+        o.value = !0, r.value = await Fe();
       } catch (w) {
         V.MessagePlugin.error("加载实例列表失败: " + (w?.message || w));
       } finally {
@@ -1593,7 +1593,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
       }
       try {
         f.value = !0;
-        const b = await Le(w);
+        const b = await He(w);
         a.publicUrl = b.publicUrl, u.value = b.publicUrl, V.MessagePlugin.success("Daemon 地址已保存");
       } catch (b) {
         V.MessagePlugin.error("保存 Daemon 地址失败: " + (b?.message || b));
@@ -1611,7 +1611,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
         }
         try {
           v.value = !0;
-          const w = await He({
+          const w = await $e({
             scope: n.value ? a.scope : "limited",
             resources: n.value && a.scope === "limited" ? a.resources : [],
             deviceTtlDays: a.deviceTtlDays
@@ -1773,7 +1773,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
               onClick: y
             }, {
               icon: e.withCtx(() => [
-                e.createVNode(e.unref(ce))
+                e.createVNode(e.unref(ue))
               ]),
               default: e.withCtx(() => [
                 e.createTextVNode(" 生成配对二维码 ")
@@ -1827,7 +1827,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
                   onClick: _
                 }, {
                   icon: e.withCtx(() => [
-                    e.createVNode(e.unref(Ae))
+                    e.createVNode(e.unref(Ie))
                   ]),
                   default: e.withCtx(() => [
                     e.createTextVNode(" 复制原文 ")
@@ -1840,7 +1840,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
                   onClick: y
                 }, {
                   icon: e.withCtx(() => [
-                    e.createVNode(e.unref(ue))
+                    e.createVNode(e.unref(de))
                   ]),
                   default: e.withCtx(() => [
                     e.createTextVNode(" 刷新 ")
@@ -1879,7 +1879,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
     const n = e.ref(!1), a = e.ref([]);
     async function u() {
       try {
-        n.value = !0, a.value = await $e() || [];
+        n.value = !0, a.value = await je() || [];
       } catch (v) {
         V.MessagePlugin.error("获取设备列表失败: " + (v?.message || v));
       } finally {
@@ -1917,7 +1917,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
     ], i = e.ref("");
     async function c(v) {
       try {
-        i.value = v.deviceId, await je(v.deviceId), V.MessagePlugin.success("已撤销，该设备凭据立即失效"), await u();
+        i.value = v.deviceId, await We(v.deviceId), V.MessagePlugin.success("已撤销，该设备凭据立即失效"), await u();
       } catch (d) {
         V.MessagePlugin.error("撤销失败: " + (d?.message || d));
       } finally {
@@ -1941,7 +1941,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
             onClick: u
           }, {
             icon: e.withCtx(() => [
-              e.createVNode(e.unref(ue))
+              e.createVNode(e.unref(de))
             ]),
             default: e.withCtx(() => [
               e.createTextVNode(" 刷新 ")
@@ -2002,7 +2002,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
     async function o() {
       u.value = !0, s.value = "";
       try {
-        n.value = await me();
+        n.value = await he();
       } catch (c) {
         s.value = c?.message || "获取扩展 API 状态失败";
       } finally {
@@ -2013,7 +2013,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
       if (!f.value) {
         f.value = c;
         try {
-          n.value = await ze(c, v), V.MessagePlugin.success("扩展 API 状态已更新"), a("changed");
+          n.value = await Ue(c, v), V.MessagePlugin.success("扩展 API 状态已更新"), a("changed");
         } catch (d) {
           V.MessagePlugin.error(d?.message || "更新扩展 API 状态失败"), await o();
         } finally {
@@ -2078,7 +2078,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
     async function s() {
       n.value = !0, u.value = "";
       try {
-        l.value = await Fe();
+        l.value = await ie();
       } catch (o) {
         u.value = o?.message || "读取 Worker 状态失败";
       } finally {
@@ -2093,7 +2093,11 @@ const ut = /* @__PURE__ */ e.defineComponent({
         try {
           l.value = o === "deploy" ? await Ze() : o === "start" ? await Qe() : await qe(), V.MessagePlugin.success(o === "deploy" ? "Worker 已部署并启动" : o === "start" ? "Worker 已启动" : "Worker 已停止");
         } catch (c) {
-          u.value = c?.message || "操作失败", V.MessagePlugin.error(u.value), await s();
+          u.value = c?.message || "操作失败", V.MessagePlugin.error(u.value);
+          try {
+            l.value = await ie();
+          } catch {
+          }
         } finally {
           a.value = !1;
         }
@@ -2184,7 +2188,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
       ]);
     };
   }
-}), pt = /* @__PURE__ */ H(gt, [["__scopeId", "data-v-cc3ac179"]]), Ct = /* @__PURE__ */ e.defineComponent({
+}), pt = /* @__PURE__ */ H(gt, [["__scopeId", "data-v-f0721e8e"]]), Ct = /* @__PURE__ */ e.defineComponent({
   __name: "PairingPage",
   setup(t) {
     const l = e.ref("generate"), n = e.ref(null), a = e.ref(!0), u = e.ref(""), f = e.ref(null), s = e.computed(() => n.value?.canManageDevices === !0), r = e.computed(() => {
@@ -2194,7 +2198,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
     async function o() {
       a.value = !0, u.value = "";
       try {
-        n.value = await Ue(), s.value || (l.value = "generate");
+        n.value = await Le(), s.value || (l.value = "generate");
       } catch (c) {
         u.value = c?.message || String(c);
       } finally {
@@ -2204,7 +2208,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
     async function i() {
       a.value = !0, u.value = "";
       try {
-        const c = await me();
+        const c = await he();
         f.value = c.pairing, c.pairing ? await o() : n.value = null;
       } catch (c) {
         f.value = null, u.value = c?.message || "读取扩展状态失败";
@@ -2239,7 +2243,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
                 e.createVNode(d, { value: "generate" }, {
                   default: e.withCtx(() => [
                     e.createElementVNode("span", { class: "flex items-center gap-1" }, [
-                      e.createVNode(e.unref(ce)),
+                      e.createVNode(e.unref(ue)),
                       e.createTextVNode("生成配对码")
                     ])
                   ]),
@@ -2248,7 +2252,7 @@ const ut = /* @__PURE__ */ e.defineComponent({
                 e.createVNode(d, { value: "devices" }, {
                   default: e.withCtx(() => [
                     e.createElementVNode("span", { class: "flex items-center gap-1" }, [
-                      e.createVNode(e.unref(Be)),
+                      e.createVNode(e.unref(De)),
                       e.createTextVNode("已配对设备")
                     ])
                   ]),

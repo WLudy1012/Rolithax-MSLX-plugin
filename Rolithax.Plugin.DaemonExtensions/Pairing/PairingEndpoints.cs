@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using MSLX.SDK.Models;
+using Rolithax.Plugin.DaemonExtensions.Schema;
 
 namespace Rolithax.Plugin.DaemonExtensions.Pairing;
 
@@ -100,32 +101,37 @@ public static class PairingEndpoints
             var (code, message, data) = service.Revoke(deviceId);
             await WriteAsync(ctx, code, message, data);
         }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
+    }
 
-        if (workerDeployment is not null)
+    /// <summary>
+    /// Worker 管理不依赖配对功能开关：配对完成后关闭 pairing 不应让管理员无法查看、更新或停止宿主机 Worker。
+    /// 仍挂在插件 API 分组下，受全局设备租约过滤与管理员授权保护。
+    /// </summary>
+    public static void MapWorker(IEndpointRouteBuilder endpoints, WorkerDeployment workerDeployment, string prefix)
+    {
+        var group = endpoints.MapGroup(prefix);
+        group.MapGet("/worker", async (HttpContext ctx) =>
         {
-            group.MapGet("/worker", async (HttpContext ctx) =>
-            {
-                await WriteAsync(ctx, 200, "ok", workerDeployment.GetStatus());
-            }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
+            await WriteAsync(ctx, 200, "ok", workerDeployment.GetStatus());
+        }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
 
-            group.MapPost("/worker/deploy", async (HttpContext ctx) =>
-            {
-                var (ok, message, status) = await Task.Run(workerDeployment.Deploy);
-                await WriteAsync(ctx, ok ? 200 : 500, message, status);
-            }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
+        group.MapPost("/worker/deploy", async (HttpContext ctx) =>
+        {
+            var (ok, message, status) = await Task.Run(workerDeployment.Deploy);
+            await WriteAsync(ctx, ok ? 200 : 500, message, status);
+        }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
 
-            group.MapPost("/worker/start", async (HttpContext ctx) =>
-            {
-                var (ok, message) = await Task.Run(workerDeployment.Start);
-                await WriteAsync(ctx, ok ? 200 : 500, message, workerDeployment.GetStatus());
-            }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
+        group.MapPost("/worker/start", async (HttpContext ctx) =>
+        {
+            var (ok, message) = await Task.Run(workerDeployment.Start);
+            await WriteAsync(ctx, ok ? 200 : 500, message, workerDeployment.GetStatus());
+        }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
 
-            group.MapPost("/worker/stop", async (HttpContext ctx) =>
-            {
-                var (ok, message) = await Task.Run(workerDeployment.Stop);
-                await WriteAsync(ctx, ok ? 200 : 500, message, workerDeployment.GetStatus());
-            }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
-        }
+        group.MapPost("/worker/stop", async (HttpContext ctx) =>
+        {
+            var (ok, message) = await Task.Run(workerDeployment.Stop);
+            await WriteAsync(ctx, ok ? 200 : 500, message, workerDeployment.GetStatus());
+        }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
     }
 
     private static UserInfo? GetCurrentUser(HttpContext ctx)
