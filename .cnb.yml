@@ -115,8 +115,11 @@ main:
         - name: 运行回归测试（Release）
           script: |
             set -eu
+            # dotnet test 会重新构建插件项目；必须带上同一个 Version，否则会用 csproj 默认的 1.0.0 覆盖刚构建好的带版本 DLL。
+            TAG="${CNB_BRANCH:?缺少当前 Tag}"
+            VER="${TAG#v}"
             dotnet test Rolithax.Plugin.DaemonExtensions.Tests/Rolithax.Plugin.DaemonExtensions.Tests.csproj \
-              -c Release --nologo -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK"
+              -c Release --nologo -p:MSLX_SDK_DIR="$PWD/MSLX-dev/MSLX.SDK" -p:Version="$VER"
         - name: 打包发布产物
           script: |
             set -eu
@@ -126,6 +129,10 @@ main:
             [ -f "$DLL" ] || { echo "ERROR: 缺少构建产物 $DLL" >&2; exit 1; }
             grep -aq 'mslx-plugin-entry.js' "$DLL"
             grep -aq 'icon.png' "$DLL"
+            if ! grep -aq "$VER" "$DLL"; then
+              echo "ERROR: 插件程序集版本与 tag 不一致（期望 $VER）" >&2
+              exit 1
+            fi
             mkdir -p .cnb-release
             cp "$DLL" Rolithax.Plugin.DaemonExtensions.dll
             # 与 pack.ps1 对齐：README 放在 ZIP 根目录（zip -j 去掉临时目录前缀）
