@@ -8,6 +8,8 @@ using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using MSLX.SDK.Models;
+using Rolithax.Plugin.DaemonExtensions.Schema;
 
 namespace Rolithax.Plugin.DaemonExtensions.Resources;
 
@@ -22,7 +24,7 @@ public sealed class ResourceInstallService
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _instanceLocks = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _jobGate = new();
 
-    public ResourceInstallTaskData Start(string userId, string instanceBase, ResourceInstallRequest request)
+    public ResourceInstallTaskData Start(string userId, McServerInfo.ServerInfo server, ResourceInstallRequest request)
     {
         if (request.InstanceId <= 0 || request.Items is null || request.Items.Count is 0 or > 100)
             throw new ArgumentException("实例编号或资源数量无效");
@@ -30,9 +32,11 @@ public sealed class ResourceInstallService
             throw new ArgumentException("资源项目或版本编号为空");
         if (request.Items.Any(item => !string.Equals(item.Provider, "modrinth", StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException("当前版本的 Daemon 扩展仅支持 Modrinth 来源");
-        if (!Directory.Exists(instanceBase)) throw new DirectoryNotFoundException("实例目录不存在");
+        if (string.IsNullOrWhiteSpace(server.Base) || !Directory.Exists(server.Base))
+            throw new DirectoryNotFoundException("实例目录不存在");
+        var layout = InstanceMetadata.Layout(server);
         var id = Guid.NewGuid().ToString("N");
-        var job = new InstallJob(id, userId, Path.GetFullPath(instanceBase));
+        var job = new InstallJob(id, userId, Path.GetFullPath(server.Base), layout);
         lock (_jobGate)
         {
             PruneJobs();
@@ -58,11 +62,22 @@ public sealed class ResourceInstallService
             if (job.CanPrune && job.FinishedAt < cutoff) _jobs.TryRemove(id, out _);
     }
 
-    public ResourceInstallTaskData? Get(string id, string userId) =>
-        _jobs.TryGetValue(id, out var job) && job.UserId == userId ? job.Snapshot() : null;
+    public ResourceInstallTaskData? Get(string id, string userId, bool canManageAll = false) =>
+        _jobs.TryGetValue(id, out var job) && (canManageAll || job.UserId == userId) ? job.Snapshot() : null;
 
-    public bool Cancel(string id, string userId) =>
-        _jobs.TryGetValue(id, out var job) && job.UserId == userId && job.Cancel();
+    public bool Cancel(string id, string userId, bool canManageAll = false) =>
+        _jobs.TryGetValue(id, out var job) && (canManageAll || job.UserId == userId) && job.Cancel();
+
+    /// <summary>凭据撤销/失效时取消该用户所有仍在运行的安装任务，避免继续下载并提交文件。</summary>
+    public bool CancelForUser(string userId)
+    {
+        var cancelled = false;
+        foreach (var job in _jobs.Values)
+        {
+            if (job.UserId == userId && job.Cancel()) cancelled = true;
+        }
+        return cancelled;
+    }
 
     public void Shutdown()
     {
@@ -104,23 +119,17 @@ public sealed class ResourceInstallService
             {
                 job.Token.ThrowIfCancellationRequested();
                 var project = projects[item.ProjectId].RootElement;
-                var environment = project.TryGetProperty("project_loader_fields", out var fields) && fields.TryGetProperty("environment", out var env)
-                    ? env
-                    : default;
-                if (environment.ValueKind == JsonValueKind.Array && environment.EnumerateArray().Any(value => value.GetString() == "client_only"))
-                    throw new InvalidDataException($"{item.ProjectId} 仅支持客户端");
-                if (project.TryGetProperty("server_side", out var serverSide) && serverSide.GetString() == "unsupported")
-                    throw new InvalidDataException($"{item.ProjectId} 不支持服务端");
+                ModrinthCompatibility.ValidateProject(project, item.ProjectId, item.Type);
 
                 var version = versions[item.ProjectId].RootElement;
-                ValidateCompatibility(version, request.GameVersion, request.Loader, item.ProjectId);
+                ModrinthCompatibility.ValidateVersion(version, item.ProjectId, item.Type, request.GameVersion, request.Loader);
                 var files = version.GetProperty("files").EnumerateArray().ToList();
                 var file = files.FirstOrDefault(candidate => candidate.TryGetProperty("primary", out var primary) && primary.GetBoolean());
                 if (file.ValueKind == JsonValueKind.Undefined) file = files.FirstOrDefault();
                 if (file.ValueKind == JsonValueKind.Undefined) throw new InvalidDataException($"{item.ProjectId} 没有可下载文件");
                 var name = SafeLeaf(file.GetProperty("filename").GetString() ?? "resource.jar");
                 var url = file.GetProperty("url").GetString() ?? throw new InvalidDataException("下载地址为空");
-                var destination = Destination(item.Type, name, job.Root);
+                var destination = Destination(item.Type, name, job.Root, job.Layout);
                 var archive = Path.Combine(stage, $"package-{index++}.mrpack");
                 budget.AddFile();
                 await DownloadVerifiedAsync(url, archive, file.GetProperty("hashes"), ReadOptionalSize(file), budget, job.Token,
@@ -220,7 +229,7 @@ public sealed class ResourceInstallService
         foreach (var item in request.Items)
         {
             var root = versions[item.ProjectId].RootElement;
-            ValidateCompatibility(root, gameVersion, loader, item.ProjectId);
+            ModrinthCompatibility.ValidateVersion(root, item.ProjectId, item.Type, gameVersion, loader);
             if (!root.TryGetProperty("dependencies", out var dependencies) || dependencies.ValueKind != JsonValueKind.Array) continue;
             foreach (var dependency in dependencies.EnumerateArray())
             {
@@ -236,16 +245,6 @@ public sealed class ResourceInstallService
                     throw new InvalidDataException($"依赖 {projectId} 需要指定版本");
             }
         }
-    }
-
-    private static void ValidateCompatibility(JsonElement version, string gameVersion, string loader, string projectId)
-    {
-        if (!string.IsNullOrWhiteSpace(gameVersion) && version.TryGetProperty("game_versions", out var gameVersions) &&
-            gameVersions.ValueKind == JsonValueKind.Array && !gameVersions.EnumerateArray().Any(value => value.GetString() == gameVersion))
-            throw new InvalidDataException($"{projectId} 不支持 Minecraft {gameVersion}");
-        if (!string.IsNullOrWhiteSpace(loader) && version.TryGetProperty("loaders", out var loaders) &&
-            loaders.ValueKind == JsonValueKind.Array && !loaders.EnumerateArray().Any(value => string.Equals(value.GetString(), loader, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidDataException($"{projectId} 不支持 {loader}");
     }
 
     private static async Task<JsonDocument> GetJsonAsync(string address, CancellationToken token)
@@ -360,17 +359,20 @@ public sealed class ResourceInstallService
         "cdn.modrinth.com", "cdn.modrinth.net", "edge.forgecdn.net", "mediafilez.forgecdn.net",
     };
 
-    private static string Destination(string type, string filename, string root)
+    internal static string Destination(string type, string filename, string root, InstanceLayout layout)
     {
-        if (type == "mod") return $"mods/{filename}";
-        if (type == "plugin") return $"plugins/{filename}";
-        if (type == "datapack") return $"{GetWorldName(root)}/datapacks/{filename}";
+        if (type == "mod") return JoinRelative(layout.ModsDirectory, filename);
+        if (type == "plugin") return JoinRelative(layout.MinecraftPluginsDirectory, filename);
+        if (type == "datapack") return JoinRelative(layout.GameDirectory, GetWorldName(root, layout), "datapacks", filename);
         return filename;
     }
 
-    private static string GetWorldName(string root)
+    private static string JoinRelative(params string[] parts) =>
+        string.Join("/", parts.Where(part => !string.IsNullOrEmpty(part)));
+
+    internal static string GetWorldName(string root, InstanceLayout layout)
     {
-        var file = Path.Combine(root, "server.properties");
+        var file = Path.Combine(root, layout.ServerPropertiesPath.Replace('/', Path.DirectorySeparatorChar));
         if (!File.Exists(file)) return "world";
         var line = File.ReadLines(file).FirstOrDefault(row => row.StartsWith("level-name=", StringComparison.Ordinal));
         var name = line?.Split('=', 2)[1].Trim();
@@ -492,7 +494,7 @@ public sealed class ResourceInstallService
 
     internal sealed record PendingFile(string StagedPath, string RelativeTarget);
 
-    private sealed class InstallJob(string id, string userId, string root) : IDisposable
+    private sealed class InstallJob(string id, string userId, string root, InstanceLayout layout) : IDisposable
     {
         private readonly CancellationTokenSource _cancellation = new();
         private readonly object _gate = new();
@@ -507,6 +509,7 @@ public sealed class ResourceInstallService
         public string Id => id;
         public string UserId => userId;
         public string Root => root;
+        public InstanceLayout Layout => layout;
         public CancellationToken Token => _cancellation.Token;
         public bool CanPrune
         {
@@ -590,10 +593,11 @@ public static class ResourceInstallEndpoints
             {
                 var server = global::MSLX.SDK.MSLX.Config.Servers.GetServer(checked((uint)request.InstanceId));
                 if (server == null || string.IsNullOrWhiteSpace(server.Base)) return Fail(404, "实例目录不存在");
-                var job = service.Start(user.Id, server.Base, request);
+                var job = service.Start(user.Id, server, request);
                 return Results.Json(new { code = 202, message = "已开始在 Daemon 所在机直接下载并安装", data = job }, JsonOptions, statusCode: 202);
             }
             catch (ArgumentException error) { return Fail(400, error.Message); }
+            catch (InvalidDataException error) { return Fail(400, error.Message); }
             catch (DirectoryNotFoundException error) { return Fail(404, error.Message); }
             catch (InvalidOperationException error) { return Fail(429, error.Message); }
             catch (Exception error) { return Fail(500, error.Message); }
@@ -603,7 +607,7 @@ public static class ResourceInstallEndpoints
         {
             var user = GetCurrentUser(context);
             if (user == null) return Unauthorized();
-            var job = service.Get(id, user.Id);
+            var job = service.Get(id, user.Id, IsAdmin(user));
             return job == null ? Fail(404, "安装任务不存在") : Results.Json(new { code = 200, message = "ok", data = job }, JsonOptions);
         }).RequireAuthorization();
 
@@ -611,11 +615,14 @@ public static class ResourceInstallEndpoints
         {
             var user = GetCurrentUser(context);
             if (user == null) return Unauthorized();
-            return service.Cancel(id, user.Id)
+            return service.Cancel(id, user.Id, IsAdmin(user))
                 ? Results.Json(new { code = 200, message = "已请求取消" }, JsonOptions)
                 : Fail(404, "任务不存在或已结束");
         }).RequireAuthorization();
     }
+
+    private static bool IsAdmin(global::MSLX.SDK.Models.UserInfo user) =>
+        string.Equals(user.Role, "admin", StringComparison.OrdinalIgnoreCase);
 
     private static global::MSLX.SDK.Models.UserInfo? GetCurrentUser(HttpContext context)
     {

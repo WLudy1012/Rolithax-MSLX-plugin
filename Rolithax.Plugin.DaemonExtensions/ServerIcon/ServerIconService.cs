@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 using MSLX.SDK.Models;
 
@@ -53,7 +55,7 @@ public sealed class ServerIconService
             if (cached != null) return new IconResult(200, "ok", cached, "image/png");
 
             // 3) 解析 server.properties 中的公网地址
-            var address = ResolvePublicAddress(server);
+            var address = await ResolvePublicAddressAsync(server).ConfigureAwait(false);
             if (address == null)
             {
                 return new IconResult(
@@ -96,7 +98,7 @@ public sealed class ServerIconService
 
     // ---------------- 地址解析 ----------------
 
-    private static string? ResolvePublicAddress(McServerInfo.ServerInfo server)
+    private static async Task<string?> ResolvePublicAddressAsync(McServerInfo.ServerInfo server)
     {
         var relative = string.IsNullOrWhiteSpace(server.ServerPropertiesPath)
             ? DefaultPropertiesFile
@@ -118,46 +120,65 @@ public sealed class ServerIconService
             else if (key == "server-port" && int.TryParse(value, out var parsed) && parsed is > 0 and <= 65535) port = parsed;
         }
 
-        if (string.IsNullOrWhiteSpace(host) || !IsPublicHost(host)) return null;
+        if (string.IsNullOrWhiteSpace(host) || !await IsPublicHostAsync(host).ConfigureAwait(false)) return null;
         return port == DefaultServerPort ? host : $"{host}:{port}";
     }
 
-    /// <summary>仅公网地址允许外发查询：排除私网/回环/链路本地/组播 IPv4 与内网域名。</summary>
-    private static bool IsPublicHost(string host)
+    /// <summary>
+    /// 仅公网地址允许外发查询：字面量按地址族严格排除私网/回环/链路本地/组播；
+    /// 域名先排除 localhost/单标签/内网后缀，再解析并要求所有地址都是公网。
+    /// </summary>
+    internal static async Task<bool> IsPublicHostAsync(string host)
     {
-        if (host.Contains(':'))
-        {
-            // IPv6：只放行非本地回环链路地址的全局地址
-            if (host.Equals("::1", StringComparison.OrdinalIgnoreCase)) return false;
-            if (host.StartsWith("fe80", StringComparison.OrdinalIgnoreCase)) return false;
-            if (host.StartsWith("fc", StringComparison.OrdinalIgnoreCase) ||
-                host.StartsWith("fd", StringComparison.OrdinalIgnoreCase)) return false; // ULA
-            return true;
-        }
+        host = host.Trim();
+        if (host.Length is 0 or > 253) return false;
+        var addressText = host;
+        var zone = addressText.IndexOf('%');
+        if (zone >= 0) addressText = addressText[..zone];
+        if (IPAddress.TryParse(addressText, out var ip)) return IsPublicAddress(ip);
 
-        if (host.Any(char.IsLetter))
+        if (host.Contains(':')) return false;
+        var lower = host.TrimEnd('.').ToLowerInvariant();
+        if (lower.Length == 0 || lower == "localhost" || !lower.Contains('.')) return false;
+        foreach (var suffix in new[] { ".localhost", ".local", ".lan", ".home", ".internal", ".intranet", ".localdomain", ".home.arpa", ".invalid", ".test" })
         {
-            var lower = host.ToLowerInvariant();
-            if (lower == "localhost" || lower.EndsWith(".localhost")) return false;
-            foreach (var suffix in new[] { ".local", ".lan", ".home", ".internal", ".intranet", ".localdomain" })
-            {
-                if (lower.EndsWith(suffix)) return false;
-            }
-            return true;
+            if (lower.EndsWith(suffix, StringComparison.Ordinal)) return false;
         }
+        try
+        {
+            var addresses = await Dns.GetHostAddressesAsync(lower).ConfigureAwait(false);
+            return addresses.Length > 0 && addresses.All(IsPublicAddress);
+        }
+        catch (SocketException)
+        {
+            return false;
+        }
+    }
 
-        if (!System.Net.IPAddress.TryParse(host, out var ip)) return false;
-        var bytes = ip.GetAddressBytes();
-        if (bytes.Length != 4) return true;
-        return !(
-            bytes[0] == 10 ||
-            bytes[0] == 127 ||
-            (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
-            (bytes[0] == 192 && bytes[1] == 168) ||
-            (bytes[0] == 169 && bytes[1] == 254) ||
-            bytes[0] == 0 ||
-            bytes[0] >= 224
-        );
+    internal static bool IsPublicAddress(IPAddress ip)
+    {
+        if (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any)) return false;
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        if (ip.AddressFamily == AddressFamily.InterNetwork)
+        {
+            var bytes = ip.GetAddressBytes();
+            return !(bytes[0] == 0 || bytes[0] == 10 || bytes[0] == 127 ||
+                     (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+                     (bytes[0] == 192 && bytes[1] == 168) ||
+                     (bytes[0] == 169 && bytes[1] == 254) ||
+                     (bytes[0] == 100 && bytes[1] >= 64 && bytes[1] <= 127) ||
+                     (bytes[0] == 192 && bytes[1] == 0 && (bytes[2] == 0 || bytes[2] == 2)) ||
+                     (bytes[0] == 198 && (bytes[1] == 18 || bytes[1] == 19)) ||
+                     (bytes[0] == 198 && bytes[1] == 51 && bytes[2] == 100) ||
+                     (bytes[0] == 203 && bytes[1] == 0 && bytes[2] == 113) ||
+                     bytes[0] >= 224);
+        }
+        if (ip.AddressFamily != AddressFamily.InterNetworkV6) return false;
+        if (ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || ip.IsIPv6UniqueLocal || ip.IsIPv6Multicast || ip.IsIPv6Teredo) return false;
+        var v6 = ip.GetAddressBytes();
+        // IPv4-compatible (::x.x.x.x) 已废弃；首 12 字节为 0 时可能是内嵌内部 IPv4。
+        if (v6.Take(12).All(value => value == 0)) return false;
+        return true;
     }
 
     // ---------------- 第三方 API ----------------

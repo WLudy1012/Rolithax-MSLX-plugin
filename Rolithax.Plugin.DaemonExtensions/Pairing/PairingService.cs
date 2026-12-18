@@ -39,7 +39,8 @@ public sealed class PairingService
     private const string CrockfordAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
     // 自动续签策略：使用规律（近期仍在用、且最近 7 天至少 2 个活跃日）时，在到期前把租约滚动延长；
-    // 续签本身有 12 小时冷却，长期不用的设备不会续签，短 TTL 也不会被无限延长。
+    // 续签本身有 12 小时冷却，长期不用的设备不会续签。初始 TTL 是首次租期而非硬上限：规律使用可继续滚动，
+    // 单次最多延长到当前时间 + 365 天，子设备仍不能超过签发设备的到期时间。
     private static readonly TimeSpan ActivityWindow = TimeSpan.FromDays(7);
     private static readonly TimeSpan RecentActivityWindow = TimeSpan.FromDays(2);
     private static readonly TimeSpan RenewLead = TimeSpan.FromDays(7);
@@ -83,6 +84,21 @@ public sealed class PairingService
     private static readonly object StoreLock = new();
 
     internal Func<DateTimeOffset> Clock { get; set; } = () => DateTimeOffset.UtcNow;
+
+    /// <summary>设备凭据被撤销/失效时通知其他扩展（例如取消该用户仍在运行的资源安装任务）。</summary>
+    public event Action<string>? DeviceInvalidated;
+
+    private void NotifyInvalidated(string userId)
+    {
+        try
+        {
+            DeviceInvalidated?.Invoke(userId);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[Pairing] 通知设备失效处理失败：{ex.Message}");
+        }
+    }
 
     private string _installSecret = string.Empty;
     private Timer? _sweeper;
@@ -134,6 +150,7 @@ public sealed class PairingService
                 var changed = false;
                 foreach (var d in devices.Where(d => !d.Revoked))
                 {
+                    NotifyInvalidated(d.UserId);
                     if (!TryDeleteUser(d.UserId))
                     {
                         Log.Error($"[Pairing] 卸载时无法撤销设备 {d.DeviceId}，请在用户管理中手动删除 {d.Username}");
@@ -462,6 +479,7 @@ public sealed class PairingService
                             child.IssuedBy = record.UserId;
                         }
                         WriteDevices(devices);
+                        NotifyInvalidated(replaced.UserId);
                         Log.Info($"[Pairing] 同一设备重新配对，旧记录已撤销：{replaced.DeviceId}");
                     }
                 }
@@ -571,6 +589,7 @@ public sealed class PairingService
                 target.RevokeReason = "revoked";
                 ReconcileLocked(devices, Now());
                 WriteDevices(devices);
+                NotifyInvalidated(target.UserId);
                 Log.Info($"[Pairing] 已撤销配对设备：{target.Name}（{target.DeviceId}）");
             }
             return (200, "已撤销", null);
@@ -591,16 +610,23 @@ public sealed class PairingService
             if (mine == null)
             {
                 // 设备记录丢失（旧版本并发覆盖遗留）的配对账号：Key 仍有效却无法管理，按失效处理并删除。
+                // 即使宿删除用户失败也必须拒绝；否则失效凭据会在清理失败期间继续可用。
                 var account = userId == "system-admin" ? null : Users.GetUserById(userId);
-                if (account != null && IsPairedDeviceAccount(account) && TryDeleteUser(account.Id))
+                if (account != null && IsPairedDeviceAccount(account))
                 {
-                    Log.Warn($"[Pairing] 已删除无设备记录的配对账号 {account.Username}");
+                    if (TryDeleteUser(account.Id))
+                        Log.Warn($"[Pairing] 已删除无设备记录的配对账号 {account.Username}");
+                    else
+                        Log.Error($"[Pairing] 无设备记录的配对账号 {account.Username} 未能删除，已拒绝其请求");
                     return false;
                 }
                 return true;
             }
-            if (ReconcileLocked(devices, Now())) WriteDevices(devices);
-            return !mine.Revoked;
+            var now = Now();
+            var invalidReason = GetInvalidReason(devices, mine, now);
+            if (ReconcileLocked(devices, now)) WriteDevices(devices);
+            // 到期、签发链失效或用户被删除时立即拒绝；不能因为宿删除用户失败就放行失效凭据。
+            return invalidReason is null && !mine.Revoked;
         }
     }
 
@@ -646,6 +672,15 @@ public sealed class PairingService
     /// <summary>更新最近活动时间与滚动窗口内的活跃天数。调用方须持有 StoreLock。</summary>
     private static void TrackActivity(DeviceRecord device, long now)
     {
+        var previousSeen = device.LastSeenAt;
+        // 连续使用才算规律：中断超过 2 天后重新开始计数，避免把中断前的活跃日带到恢复日，
+        // 导致“闲置 3–6 天后仅恢复一次使用”在第二次请求时被误判为规律使用而续签。
+        if (previousSeen > 0 && now - previousSeen > (long)RecentActivityWindow.TotalSeconds)
+        {
+            device.ActiveDayWindowStart = now;
+            device.ActiveDayCount = 0;
+            device.LastActiveDay = 0;
+        }
         device.LastSeenAt = now;
         var day = now / 86400;
         if (device.ActiveDayWindowStart <= 0 ||
@@ -745,6 +780,7 @@ public sealed class PairingService
             {
                 var reason = GetInvalidReason(devices, d, now);
                 if (reason == null) continue;
+                NotifyInvalidated(d.UserId);
                 if (!TryDeleteUser(d.UserId))
                 {
                     Log.Error($"[Pairing] 无法收回失效设备的凭据：{d.DeviceId}（{reason}），将在下次清理时重试");

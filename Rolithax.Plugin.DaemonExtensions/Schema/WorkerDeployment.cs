@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text;
 using System.Text.Json;
 using MSLX.SDK.Interfaces;
 
@@ -93,26 +94,84 @@ public sealed class WorkerDeployment
     private static string LinkFile => Path.Combine(Root, "worker-link.json");
     private static string MarkerFile => Path.Combine(Root, "worker.json");
     private static string LogFile => Path.Combine(Root, "worker.log");
-    private static string SocketPath => Path.Combine(Root, "control.sock");
+
+    /// <summary>
+    /// AF_UNIX sun_path 在 macOS 上限 104 字节、Linux 108 字节；默认数据目录在 macOS 上很容易超过上限。
+    /// socket 单独放到系统临时目录下按 uid + 部署目录哈希命名的 0700 目录，其余数据仍留在插件数据目录。
+    /// </summary>
+    private static string SocketPath => OperatingSystem.IsWindows() ? string.Empty : ShortSocketPath();
+
+    private static string ShortSocketPath()
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Root)))[..8].ToLowerInvariant();
+        // 优先使用用户主目录下的私有目录，避免 /tmp 可预测目录被低权用户抢占或符号链接攻击。
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrWhiteSpace(home))
+        {
+            var candidate = Path.Combine(home, ".rolithax-" + hash, "control.sock");
+            if (Encoding.UTF8.GetByteCount(candidate) <= 100 && !HasReparseAncestor(Path.GetDirectoryName(candidate)!))
+                return candidate;
+        }
+        // 主目录不可用或路径仍过长时才回退短临时目录；macOS /tmp 指向 /private/tmp，必须用真实路径。
+        var baseDirectory = OperatingSystem.IsMacOS() ? "/private/tmp" : "/tmp";
+        return Path.Combine(baseDirectory, $"rolithax-{EffectiveUid()}-{hash}", "control.sock");
+    }
+
+    private static void EnsureSocketDirectory()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        var directory = Path.GetDirectoryName(SocketPath)!;
+        var existed = Directory.Exists(directory);
+        if (!existed)
+        {
+            var parent = Path.GetDirectoryName(directory);
+            if (!string.IsNullOrEmpty(parent) && !Directory.Exists(parent)) Directory.CreateDirectory(parent);
+            Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        var attributes = File.GetAttributes(directory);
+        if ((attributes & FileAttributes.ReparsePoint) != 0 || (attributes & FileAttributes.Directory) == 0)
+            throw new InvalidDataException("Worker socket 目录不能是符号链接或文件");
+        var mode = File.GetUnixFileMode(directory);
+        if ((mode & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute |
+                     UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute)) != 0)
+            throw new InvalidDataException($"Worker socket 目录权限不安全（需要 0700）：{directory}");
+    }
 
     public string? LinkConfigPath => File.Exists(LinkFile) ? LinkFile : null;
 
     public Status GetStatus()
     {
-        var (runtime, launcher) = Target();
+        string runtime;
+        try
+        {
+            runtime = Target().Runtime;
+        }
+        catch (Exception error)
+        {
+            var platform = OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "macOS" : "Linux";
+            return new Status(false, false, platform, "unsupported", false, null, null, null, null,
+                $"当前平台不支持一键部署：{error.Message}");
+        }
         var marker = ReadMarker();
         var deployed = marker is not null && File.Exists(ConfigFile) && File.Exists(LinkFile) &&
-            File.Exists(Path.Combine(AppDir, launcher));
+            File.Exists(Path.Combine(AppDir, LauncherFor(runtime)));
         var running = deployed && IsAlive(marker);
+        var currentVersion = RolithaxPlugin.AssemblyVersion;
+        var stale = deployed && marker?.Version != currentVersion;
         var message = !deployed
             ? "尚未部署宿主机 Worker；一键部署会把 Worker 作为 Daemon 账户的子进程启动（兼容模式，隔离性低于独立账户部署）。"
             : running
                 ? "Worker 正在运行。宿主机任务仍需在 worker-config.json 中登记后重启 Worker。"
                 : "Worker 已部署但当前未运行，可点击启动。";
+        if (stale)
+            message += $" Worker 版本 {marker?.Version ?? "未知"} 与当前插件 {currentVersion} 不一致，请重新部署 / 更新。";
         message += AccountNote();
         return new Status(deployed, running, OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "macOS" : "Linux",
-            runtime, true, marker?.Version, deployed ? Root : null, deployed ? LinkFile : null,
-            deployed ? LogFile : null, message);
+            runtime, true, marker?.Version,
+            Directory.Exists(Root) ? Root : null,
+            File.Exists(LinkFile) ? LinkFile : null,
+            File.Exists(LogFile) ? LogFile : null,
+            message);
     }
 
     public (bool Ok, string Message, Status Status) Deploy()
@@ -121,6 +180,15 @@ public sealed class WorkerDeployment
         {
             try
             {
+                JsonElement? existingTasks;
+                try
+                {
+                    existingTasks = ReadExistingTasks();
+                }
+                catch (Exception error)
+                {
+                    return (false, $"无法读取现有 Worker 配置，已保留原文件未覆盖：{error.Message}", GetStatus());
+                }
                 StopLocked();
                 var (runtime, launcher) = Target();
                 var assembly = typeof(WorkerDeployment).Assembly;
@@ -139,7 +207,8 @@ public sealed class WorkerDeployment
                 Extract(resource, AppDir, launcher);
 
                 var secret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-                WriteSecure(ConfigFile, BuildWorkerConfigJson(secret));
+                // 重新部署/更新时保留主机管理员登记的任务清单，不能把 tasks 重置为空。
+                WriteSecure(ConfigFile, BuildWorkerConfigJson(secret, existingTasks));
                 WriteSecure(LinkFile, BuildLinkJson(secret));
                 Config.WriteConfigKey("workerLink", LinkFile);
 
@@ -164,6 +233,8 @@ public sealed class WorkerDeployment
             var marker = ReadMarker();
             if (marker is null || !File.Exists(ConfigFile) || !File.Exists(LinkFile))
                 return (false, "尚未部署宿主机 Worker");
+            if (marker.Version != RolithaxPlugin.AssemblyVersion)
+                return (false, $"Worker 版本 {marker.Version} 与当前插件 {RolithaxPlugin.AssemblyVersion} 不一致，请点击重新部署 / 更新");
             if (IsAlive(marker)) return (true, "Worker 已在运行");
             try
             {
@@ -199,7 +270,11 @@ public sealed class WorkerDeployment
         }
     }
 
-    /// <summary>插件加载时调用：已部署则确保 Worker 随 Daemon 一起启动。</summary>
+    /// <summary>
+    /// 插件加载时调用：已部署则确保 Worker 随 Daemon 一起启动。
+    /// 若记录的 Worker 版本与当前插件不同（插件已升级），先按同一部署逻辑更新 Worker，
+    /// 保留管理员已有任务配置；更新失败时保留日志与状态由面板展示。
+    /// </summary>
     public void EnsureStarted()
     {
         try
@@ -208,6 +283,15 @@ public sealed class WorkerDeployment
             {
                 var marker = ReadMarker();
                 if (marker is null || !File.Exists(ConfigFile) || !File.Exists(LinkFile)) return;
+                if (marker.Version != RolithaxPlugin.AssemblyVersion)
+                {
+                    var (ok, message, _) = Deploy();
+                    if (ok)
+                        global::MSLX.SDK.MSLX.Logger.Info($"[Worker] 已随插件版本更新自动部署：{message}");
+                    else
+                        global::MSLX.SDK.MSLX.Logger.Warn($"[Worker] 插件版本更新后自动部署失败：{message}");
+                    return;
+                }
                 if (IsAlive(marker)) return;
                 var (_, launcher) = Target();
                 StartLocked(launcher);
@@ -255,21 +339,33 @@ public sealed class WorkerDeployment
         Extract(resource, destination, LauncherFor(runtime));
     }
 
+    /// <summary>读取现有 worker-config.json 中的 tasks 原始数组，供重新部署时保留。</summary>
+    internal static JsonElement? ReadExistingTasks()
+    {
+        if (!File.Exists(ConfigFile)) return null;
+        using var document = JsonDocument.Parse(File.ReadAllText(ConfigFile));
+        if (document.RootElement.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("配置根节点必须是对象");
+        if (!document.RootElement.TryGetProperty("tasks", out var tasks)) return null;
+        if (tasks.ValueKind != JsonValueKind.Array) throw new InvalidDataException("tasks 必须是数组");
+        return tasks.Clone();
+    }
+
     /// <summary>生成 Worker 配置 JSON；测试会再用 Worker 自己的序列化选项反序列化校验字段。</summary>
-    internal static string BuildWorkerConfigJson(string secret) =>
-        JsonSerializer.Serialize(BuildWorkerConfig(secret), Json);
+    internal static string BuildWorkerConfigJson(string secret, JsonElement? tasks = null) =>
+        JsonSerializer.Serialize(BuildWorkerConfig(secret, tasks), Json);
 
     internal static string BuildLinkJson(string secret) =>
         JsonSerializer.Serialize(BuildLink(secret), Json);
 
-    private static Dictionary<string, object?> BuildWorkerConfig(string secret)
+    private static Dictionary<string, object?> BuildWorkerConfig(string secret, JsonElement? tasks = null)
     {
         var config = new Dictionary<string, object?>
         {
             ["secret"] = secret,
             ["executableDirectory"] = ExecutableDir,
             ["workDirectory"] = WorkDir,
-            ["tasks"] = Array.Empty<object>(),
+            ["tasks"] = tasks is { } preserved ? preserved : Array.Empty<object>(),
             ["allowSameAccount"] = true,
         };
         if (OperatingSystem.IsWindows())
@@ -325,6 +421,7 @@ public sealed class WorkerDeployment
     {
         var path = Path.Combine(AppDir, launcher);
         if (!File.Exists(path)) throw new InvalidOperationException("Worker 可执行文件不存在");
+        EnsureSocketDirectory();
         var start = new ProcessStartInfo
         {
             FileName = path,
@@ -354,24 +451,74 @@ public sealed class WorkerDeployment
     private static void StopLocked()
     {
         var marker = ReadMarker();
-        foreach (var candidate in new[] { _process, marker is null ? null : FindProcess(marker.Pid) })
+        var candidates = new List<Process>();
+        if (_process is not null) candidates.Add(_process);
+        if (marker is not null)
         {
-            if (candidate is null) continue;
-            try
+            var process = FindProcess(marker.Pid);
+            if (process is not null)
             {
-                if (!candidate.HasExited) candidate.Kill(entireProcessTree: true);
-                candidate.WaitForExit(3000);
-            }
-            catch
-            {
-                // 进程可能已退出
-            }
-            finally
-            {
-                candidate.Dispose();
+                if (MatchesWorkerProcess(process)) candidates.Add(process);
+                else process.Dispose();
             }
         }
-        _process = null;
+        try
+        {
+            foreach (var candidate in candidates.DistinctBy(process => process.Id))
+            {
+                try
+                {
+                    if (!candidate.HasExited)
+                    {
+                        candidate.Kill(entireProcessTree: true);
+                        if (!candidate.WaitForExit(3000))
+                            throw new InvalidOperationException("Worker 进程未能在超时内退出");
+                    }
+                }
+                finally
+                {
+                    candidate.Dispose();
+                }
+            }
+        }
+        finally
+        {
+            _process = null;
+        }
+        // Unix 下 Kill 不会执行 Worker 的 finally，socket 文件会残留；只在确认没有存活的匹配 Worker 后清理，避免误删仍在监听的 socket。
+        if (!OperatingSystem.IsWindows() && !IsAlive(marker)) TryDeleteSocket();
+    }
+
+    /// <summary>只把本部署目录启动的 Worker 当作自己的进程，避免 PID 复用或伪造 marker 时误杀其他进程。</summary>
+    private static bool MatchesWorkerProcess(Process process)
+    {
+        try
+        {
+            if (process.HasExited) return false;
+            var (runtime, _) = Target();
+            var expected = Path.GetFullPath(Path.Combine(AppDir, LauncherFor(runtime)));
+            var actual = process.MainModule?.FileName;
+            if (string.IsNullOrEmpty(actual)) return false;
+            return Path.GetFullPath(actual).Equals(expected,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void TryDeleteSocket()
+    {
+        try
+        {
+            // Unix domain socket 在进程被强杀后会残留为文件；File.Delete 对不存在的路径是幂等的。
+            File.Delete(SocketPath);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            global::MSLX.SDK.MSLX.Logger.Warn($"[Worker] 清理旧 socket 失败：{error.Message}");
+        }
     }
 
     private static Process? FindProcess(int pid)
@@ -394,7 +541,7 @@ public sealed class WorkerDeployment
         if (process is null) return false;
         try
         {
-            return process.ProcessName.StartsWith("Rolithax.Schema.Worker", StringComparison.OrdinalIgnoreCase);
+            return MatchesWorkerProcess(process);
         }
         finally
         {
