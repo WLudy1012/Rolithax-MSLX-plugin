@@ -82,17 +82,31 @@
 
 ## 三、资源中心远端直装（`/api/plugin/mslx-plugin-rolithax/resources`）
 
-客户端提交已校验的 Modrinth v3 项目与版本清单后，插件在 Daemon 所在机直接下载到实例目录，资源包不会经过客户端中转。每次任务都会重新读取 Modrinth 元数据并检查项目与版本对应关系、游戏版本、加载器、服务端兼容性、必需依赖和冲突。写入前按实例加锁，检查摘要、文件大小和安全路径，在实例目录内暂存后原子替换；失败时回滚并保留无法恢复的备份。
+客户端提交 Modrinth v3 或 CurseForge 项目与版本清单后，插件在 Daemon 所在机直接下载到实例目录，资源包不会经过客户端中转。每次任务都会重新读取对应来源的元数据并校验项目与版本对应关系、游戏版本、加载器、服务端兼容性、摘要、依赖和冲突。写入前按实例加锁，检查文件大小和安全路径，在实例目录内暂存后原子替换；失败时回滚并保留无法恢复的备份。
 
 插件按当前 Daemon 用户逐个检查 `server:{id}` 实例权限。任务查询和取消仅允许发起任务的用户操作。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| POST | `/install` | 启动远端安装任务。请求包含 `instanceId`、`gameVersion`、`loader` 和 `items[]`（`provider`、`projectId`、`versionId`、`type`）；当前只接受 `modrinth` 来源 |
+| POST | `/install` | 启动远端安装任务。请求包含 `instanceId`、`gameVersion`、`loader` 和 `items[]`（`provider`、`projectId`、`versionId`、`type`）；`provider` 支持 `modrinth` 与 `curseforge`（CurseForge 仅 `mod`，编号须为正整数，分别对应 projectId 与 fileId） |
 | GET | `/install/{id}` | 查询任务进度与安装文件清单 |
 | POST | `/install/{id}/cancel` | 请求取消尚未结束的任务 |
 
-支持 `mod`、`plugin`、`datapack`、`modpack` 四种类型。整合包只安装服务端可用文件以及 `server-overrides/`（没有时使用 `overrides/`）；拒绝超出大小上限、没有可信摘要、穿越实例目录或经过符号链接的安装目标。
+支持 `mod`、`plugin`、`datapack`、`modpack` 四种类型（CurseForge 仅支持 `mod`）。整合包只安装服务端可用文件以及 `server-overrides/`（没有时使用 `overrides/`）；拒绝超出大小上限、没有可信摘要、穿越实例目录或经过符号链接的安装目标。
+
+### 来源与元数据校验
+
+- **Modrinth**：继续使用 v3 project/version 接口，校验 `project_types`/`project_type`、加载器、`game_versions`、服务端环境、依赖（required / incompatible / 固定版本）与 SHA-512（兼容 SHA-256/SHA-1），并支持整合包展开。
+- **CurseForge**：仅接受 `type=mod`（其它类型在 `POST /install` 时直接返回 400）。使用 MSLAPI 公共令牌 `GET https://api.mslmc.cn/v4/software/cf_token`，将其 `data` Base64 解码后作为 `x-api-key`（仅内存缓存约 12 小时；401/403 时失效并刷新一次）；优先经 MCIM 镜像 `https://mod.mcimirror.top/curseforge/v1/` 读取 mod 与单文件元数据，失败时回退官方 API `https://api.curseforge.com/v1/`。**不需要个人 CurseForge API Key**，令牌只放在请求头中，不写日志、不进错误信息。
+- CurseForge 文件必须 `isAvailable != false`，`gameVersions` 包含请求的 Minecraft 版本与对应加载器（Forge / NeoForge / Fabric / Quilt / LiteLoader / Cauldron），非纯客户端（含 `Client` 时必须同时含 `Server`），带 `algo=1` 的 40 位十六进制 SHA-1 摘要，且文件名为安全的 `.jar`。依赖中 `relationType=3`（必需）必须出现在同一请求批次的 CurseForge 模组中（带固定版本要求时版本必须一致），`relationType=5`（不兼容）不得与批次中共存；embedded（1/6）与 optional 等其它关系忽略。
+
+### 下载与镜像
+
+下载按候选顺序逐个尝试，每个候选都重新校验 HTTPS、默认端口、无凭据和主机白名单，并校验摘要与声明长度；失败会清理暂存文件后尝试下一候选，全部失败时返回包含文件名、尝试来源数和最后原因的清晰错误。
+
+- CurseForge：`downloadUrl` 存在时必须为白名单内的 HTTPS 地址，按 `/files/{a}/{b}/{name}`（或 `mediafilez.forgecdn.net` 同形路径）生成 `mod.mcimirror.top` → `v2.mirrors.mslmc.cn/resources/curseforge` → 原始地址；缺省时按 `fileId` 构造（`a = fileId / 1000`，`b = fileId % 1000`，**余数不补零**），候选依次为 MCIM → MSLMC → 官方 `edge.forgecdn.net`。目标路径沿用实例布局的模组目录（默认 `mods/<file>`），同名文件沿用现有备份与回滚逻辑。
+- Modrinth：`cdn.modrinth.com` / `cdn.modrinth.net` 的 `/data/...` 文件优先 `mod.mcimirror.top/data/...` → `v2.mirrors.mslmc.cn/resources/modrinth/...` → 原始 URL（保留查询串）。整合包 manifest 的 `downloads[]` 中所有 URL 及其镜像候选按声明顺序逐个尝试，不再只取第一项；相对或非法 URL 仍会被拒绝。
+- 允许的下载主机：`cdn.modrinth.com`、`cdn.modrinth.net`、`edge.forgecdn.net`、`mediafilez.forgecdn.net`、`mod.mcimirror.top`、`v2.mirrors.mslmc.cn`。
 
 安装限额（每个任务）：
 
@@ -133,4 +147,4 @@
 dotnet test ./Rolithax.Plugin.DaemonExtensions.Tests -p:MSLX_SDK_DIR=<MSLX.SDK 目录>
 ```
 
-测试用内存实现替身替换 Daemon 的用户与插件配置，覆盖并发更新、派生凭据、设备替换、期限与卸载、签发者失效和安装限额。
+测试用内存实现替身替换 Daemon 的用户与插件配置，覆盖并发更新、派生凭据、设备替换、期限与卸载、签发者失效、安装限额，以及 CurseForge 元数据/依赖/摘要/文件名校验、镜像候选顺序与主机白名单、Modrinth 文件及整合包 manifest 候选回退。

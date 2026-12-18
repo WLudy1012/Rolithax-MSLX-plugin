@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -23,6 +24,18 @@ public sealed class ResourceInstallService
     private readonly ConcurrentDictionary<string, InstallJob> _jobs = new();
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _instanceLocks = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _jobGate = new();
+    private readonly HttpClient _http;
+    private readonly CurseForgeClient _curseForge;
+
+    public ResourceInstallService() : this(Http.Client)
+    {
+    }
+
+    internal ResourceInstallService(HttpClient http, Func<DateTimeOffset>? clock = null)
+    {
+        _http = http;
+        _curseForge = new CurseForgeClient(http, new CurseForgePublicTokenProvider(http, clock));
+    }
 
     public ResourceInstallTaskData Start(string userId, McServerInfo.ServerInfo server, ResourceInstallRequest request)
     {
@@ -30,8 +43,21 @@ public sealed class ResourceInstallService
             throw new ArgumentException("实例编号或资源数量无效");
         if (request.Items.Any(item => item is null || string.IsNullOrWhiteSpace(item.ProjectId) || string.IsNullOrWhiteSpace(item.VersionId)))
             throw new ArgumentException("资源项目或版本编号为空");
-        if (request.Items.Any(item => !string.Equals(item.Provider, "modrinth", StringComparison.OrdinalIgnoreCase)))
-            throw new ArgumentException("当前版本的 Daemon 扩展仅支持 Modrinth 来源");
+        foreach (var item in request.Items)
+        {
+            var provider = NormalizeProvider(item.Provider);
+            if (provider == "curseforge")
+            {
+                if (!string.Equals(item.Type, "mod", StringComparison.Ordinal))
+                    throw new ArgumentException("CurseForge 来源仅支持安装模组（type=mod）");
+                if (!CurseForgeCompatibility.TryParseId(item.ProjectId, out _) || !CurseForgeCompatibility.TryParseId(item.VersionId, out _))
+                    throw new ArgumentException("CurseForge 项目编号与文件编号必须为正整数");
+            }
+            else if (provider != "modrinth")
+            {
+                throw new ArgumentException("仅支持 Modrinth 或 CurseForge 来源");
+            }
+        }
         if (string.IsNullOrWhiteSpace(server.Base) || !Directory.Exists(server.Base))
             throw new DirectoryNotFoundException("实例目录不存在");
         var layout = InstanceMetadata.Layout(server);
@@ -54,6 +80,9 @@ public sealed class ResourceInstallService
         _ = Task.Run(() => InstallAsync(job, request));
         return job.Snapshot();
     }
+
+    internal static string NormalizeProvider(string? provider) =>
+        provider?.Trim().ToLowerInvariant() ?? string.Empty;
 
     private void PruneJobs()
     {
@@ -91,6 +120,7 @@ public sealed class ResourceInstallService
         var committed = new List<(string Target, string? Backup)>();
         var versions = new Dictionary<string, JsonDocument>(StringComparer.OrdinalIgnoreCase);
         var projects = new Dictionary<string, JsonDocument>(StringComparer.OrdinalIgnoreCase);
+        var curseForgeFiles = new Dictionary<string, CurseForgeFileInfo>(StringComparer.Ordinal);
         var instanceLock = _instanceLocks.GetOrAdd(job.Root, _ => new SemaphoreSlim(1, 1));
         var lockHeld = false;
         var preserveStage = false;
@@ -100,50 +130,113 @@ public sealed class ResourceInstallService
             await instanceLock.WaitAsync(job.Token);
             lockHeld = true;
             Directory.CreateDirectory(stage);
-            var selected = request.Items.ToDictionary(item => item.ProjectId, StringComparer.OrdinalIgnoreCase);
-            foreach (var item in request.Items)
+            var modrinthItems = request.Items.Where(item => NormalizeProvider(item.Provider) != "curseforge").ToList();
+            var curseForgeItems = request.Items.Where(item => NormalizeProvider(item.Provider) == "curseforge").ToList();
+
+            if (modrinthItems.Count > 0)
             {
-                job.Token.ThrowIfCancellationRequested();
-                ValidateType(item.Type);
-                var version = await GetJsonAsync($"https://api.modrinth.com/v3/version/{Uri.EscapeDataString(item.VersionId)}", job.Token);
-                var projectId = version.RootElement.TryGetProperty("project_id", out var projectIdValue) ? projectIdValue.GetString() : null;
-                if (!string.Equals(projectId, item.ProjectId, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"资源版本与项目不匹配：{item.ProjectId}");
-                versions[item.ProjectId] = version;
-                projects[item.ProjectId] = await GetJsonAsync($"https://api.modrinth.com/v3/project/{Uri.EscapeDataString(item.ProjectId)}", job.Token);
+                var selected = new Dictionary<string, ResourceInstallItem>(StringComparer.OrdinalIgnoreCase);
+                foreach (var item in modrinthItems) selected.Add(item.ProjectId, item);
+                foreach (var item in modrinthItems)
+                {
+                    job.Token.ThrowIfCancellationRequested();
+                    ValidateType(item.Type);
+                    var version = await GetJsonAsync($"https://api.modrinth.com/v3/version/{Uri.EscapeDataString(item.VersionId)}", job.Token);
+                    var projectId = version.RootElement.TryGetProperty("project_id", out var projectIdValue) ? projectIdValue.GetString() : null;
+                    if (!string.Equals(projectId, item.ProjectId, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException($"资源版本与项目不匹配：{item.ProjectId}");
+                    versions[item.ProjectId] = version;
+                    projects[item.ProjectId] = await GetJsonAsync($"https://api.modrinth.com/v3/project/{Uri.EscapeDataString(item.ProjectId)}", job.Token);
+                }
+                ValidateDependencies(modrinthItems, selected, versions, request.GameVersion, request.Loader);
             }
-            ValidateDependencies(request, selected, versions, request.GameVersion, request.Loader);
+
+            if (curseForgeItems.Count > 0)
+            {
+                var selected = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var item in curseForgeItems)
+                {
+                    if (!string.Equals(item.Type, "mod", StringComparison.Ordinal))
+                        throw new InvalidDataException("CurseForge 来源仅支持安装模组（type=mod）");
+                    if (!CurseForgeCompatibility.TryParseId(item.ProjectId, out var projectId) ||
+                        !CurseForgeCompatibility.TryParseId(item.VersionId, out var fileId))
+                        throw new InvalidDataException("CurseForge 项目编号与文件编号必须为正整数");
+                    if (!selected.TryAdd(projectId.ToString(CultureInfo.InvariantCulture), fileId.ToString(CultureInfo.InvariantCulture)))
+                        throw new InvalidDataException($"CurseForge 资源 {projectId} 在安装批次中重复出现");
+                }
+                foreach (var item in curseForgeItems)
+                {
+                    job.Token.ThrowIfCancellationRequested();
+                    _ = CurseForgeCompatibility.TryParseId(item.ProjectId, out var projectId);
+                    _ = CurseForgeCompatibility.TryParseId(item.VersionId, out var fileId);
+                    using var projectDocument = await _curseForge.GetModAsync(projectId, job.Token);
+                    CurseForgeCompatibility.ValidateProject(CurseForgeCompatibility.UnwrapData(projectDocument.RootElement), projectId);
+                    using var fileDocument = await _curseForge.GetFileAsync(projectId, fileId, job.Token);
+                    var fileRoot = CurseForgeCompatibility.UnwrapData(fileDocument.RootElement);
+                    var info = CurseForgeCompatibility.ParseFile(fileRoot, projectId, fileId, request.GameVersion, request.Loader);
+                    CurseForgeCompatibility.ValidateDependencies(info, selected);
+                    curseForgeFiles[projectId.ToString(CultureInfo.InvariantCulture)] = info;
+                }
+            }
 
             var index = 0;
             foreach (var item in request.Items)
             {
                 job.Token.ThrowIfCancellationRequested();
-                var project = projects[item.ProjectId].RootElement;
-                ModrinthCompatibility.ValidateProject(project, item.ProjectId, item.Type);
-
-                var version = versions[item.ProjectId].RootElement;
-                ModrinthCompatibility.ValidateVersion(version, item.ProjectId, item.Type, request.GameVersion, request.Loader);
-                var files = version.GetProperty("files").EnumerateArray().ToList();
-                var file = files.FirstOrDefault(candidate => candidate.TryGetProperty("primary", out var primary) && primary.GetBoolean());
-                if (file.ValueKind == JsonValueKind.Undefined) file = files.FirstOrDefault();
-                if (file.ValueKind == JsonValueKind.Undefined) throw new InvalidDataException($"{item.ProjectId} 没有可下载文件");
-                var name = SafeLeaf(file.GetProperty("filename").GetString() ?? "resource.jar");
-                var url = file.GetProperty("url").GetString() ?? throw new InvalidDataException("下载地址为空");
-                var destination = Destination(item.Type, name, job.Root, job.Layout);
-                var archive = Path.Combine(stage, $"package-{index++}.mrpack");
-                budget.AddFile();
-                await DownloadVerifiedAsync(url, archive, file.GetProperty("hashes"), ReadOptionalSize(file), budget, job.Token,
-                    progress => job.SetProgress(Math.Min(80, 5 + (int)(progress / (float)Math.Max(1, request.Items.Count) * 70))));
-                if (item.Type == "modpack")
+                if (NormalizeProvider(item.Provider) == "curseforge")
                 {
-                    await ExpandModpackAsync(archive, stage, pending, budget, DownloadVerifiedAsync, job.Token);
-                    // 展开后整合包本体不再需要，立即释放磁盘和配额。
-                    var archiveSize = new FileInfo(archive).Length;
-                    File.Delete(archive);
-                    budget.Release(archiveSize);
+                    _ = CurseForgeCompatibility.TryParseId(item.ProjectId, out var projectId);
+                    var info = curseForgeFiles[projectId.ToString(CultureInfo.InvariantCulture)];
+                    var destination = Destination("mod", info.FileName, job.Root, job.Layout);
+                    var archive = Path.Combine(stage, $"package-{index++}.jar");
+                    budget.AddFile();
+                    await DownloadWithFallbackAsync(
+                        ResourceMirrors.CurseForgeDownloadCandidates(info.DownloadUrl, info.FileId, info.FileName),
+                        archive,
+                        ExpectedHash.Sha1(info.Sha1),
+                        info.FileLength,
+                        budget,
+                        job.Token,
+                        progress => job.SetProgress(Math.Min(80, 5 + (int)(progress / (float)Math.Max(1, request.Items.Count) * 70))),
+                        info.FileName);
+                    pending.Add(new PendingFile(archive, destination));
                 }
                 else
-                    pending.Add(new PendingFile(archive, destination));
+                {
+                    var project = projects[item.ProjectId].RootElement;
+                    ModrinthCompatibility.ValidateProject(project, item.ProjectId, item.Type);
+
+                    var version = versions[item.ProjectId].RootElement;
+                    ModrinthCompatibility.ValidateVersion(version, item.ProjectId, item.Type, request.GameVersion, request.Loader);
+                    var files = version.GetProperty("files").EnumerateArray().ToList();
+                    var file = files.FirstOrDefault(candidate => candidate.TryGetProperty("primary", out var primary) && primary.GetBoolean());
+                    if (file.ValueKind == JsonValueKind.Undefined) file = files.FirstOrDefault();
+                    if (file.ValueKind == JsonValueKind.Undefined) throw new InvalidDataException($"{item.ProjectId} 没有可下载文件");
+                    var name = SafeLeaf(file.GetProperty("filename").GetString() ?? "resource.jar");
+                    var url = file.GetProperty("url").GetString() ?? throw new InvalidDataException("下载地址为空");
+                    var destination = Destination(item.Type, name, job.Root, job.Layout);
+                    var archive = Path.Combine(stage, $"package-{index++}.mrpack");
+                    budget.AddFile();
+                    await DownloadWithFallbackAsync(
+                        ResourceMirrors.ModrinthDownloadCandidates(url),
+                        archive,
+                        ExpectedHash.Parse(file.GetProperty("hashes")),
+                        ReadOptionalSize(file),
+                        budget,
+                        job.Token,
+                        progress => job.SetProgress(Math.Min(80, 5 + (int)(progress / (float)Math.Max(1, request.Items.Count) * 70))),
+                        name);
+                    if (item.Type == "modpack")
+                    {
+                        await ExpandModpackAsync(archive, stage, pending, budget, DownloadManifestFileAsync, job.Token);
+                        // 展开后整合包本体不再需要，立即释放磁盘和配额。
+                        var archiveSize = new FileInfo(archive).Length;
+                        File.Delete(archive);
+                        budget.Release(archiveSize);
+                    }
+                    else
+                        pending.Add(new PendingFile(archive, destination));
+                }
                 job.SetProgress(Math.Min(85, 5 + index * 80 / request.Items.Count));
             }
 
@@ -174,10 +267,23 @@ public sealed class ResourceInstallService
     internal delegate Task DownloadFileAsync(string address, string path, JsonElement hashes, long expectedSize,
         InstallBudget budget, CancellationToken token, Action<int> onProgress);
 
+    internal delegate Task DownloadManifestCandidatesAsync(IReadOnlyList<string> addresses, string path, JsonElement hashes, long expectedSize,
+        InstallBudget budget, CancellationToken token, Action<int> onProgress, string label);
+
     private const int MaxManifestBytes = 4 * 1024 * 1024;
 
-    internal static async Task ExpandModpackAsync(string archive, string stage, List<PendingFile> pending, InstallBudget budget,
+    internal static Task ExpandModpackAsync(string archive, string stage, List<PendingFile> pending, InstallBudget budget,
         DownloadFileAsync download, CancellationToken token)
+    {
+        return ExpandModpackAsync(archive, stage, pending, budget,
+            (addresses, path, hashes, expectedSize, targetBudget, downloadToken, onProgress, label) =>
+                DownloadManifestCandidatesWithDelegateAsync(download, addresses, path, hashes, expectedSize, targetBudget,
+                    downloadToken, onProgress, label),
+            token);
+    }
+
+    internal static async Task ExpandModpackAsync(string archive, string stage, List<PendingFile> pending, InstallBudget budget,
+        DownloadManifestCandidatesAsync download, CancellationToken token)
     {
         using var zip = ZipFile.OpenRead(archive);
         if (zip.Entries.Count > InstallBudget.MaxFiles * 2) throw new InvalidDataException("整合包条目数量过多");
@@ -193,17 +299,28 @@ public sealed class ResourceInstallService
         foreach (var item in root.GetProperty("files").EnumerateArray())
         {
             token.ThrowIfCancellationRequested();
-            if (item.TryGetProperty("env", out var env) && env.TryGetProperty("server", out var server) && server.GetString() == "unsupported") continue;
+            if (item.TryGetProperty("env", out var env) && env.ValueKind == JsonValueKind.Object &&
+                env.TryGetProperty("server", out var server) && server.ValueKind == JsonValueKind.String &&
+                server.GetString() == "unsupported") continue;
             var size = item.TryGetProperty("fileSize", out var length) ? length.GetInt64() : 0;
-            var downloads = item.GetProperty("downloads").EnumerateArray().Select(value => value.GetString()).Where(value => !string.IsNullOrWhiteSpace(value)).ToList();
+            if (!item.TryGetProperty("downloads", out var downloadsElement) || downloadsElement.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("整合包文件没有下载地址");
+            var downloads = new List<string>();
+            foreach (var value in downloadsElement.EnumerateArray())
+            {
+                if (value.ValueKind != JsonValueKind.String) continue;
+                var url = value.GetString();
+                if (!string.IsNullOrWhiteSpace(url)) downloads.Add(url);
+            }
             if (downloads.Count == 0) throw new InvalidDataException("整合包文件没有下载地址");
-            var hashes = item.GetProperty("hashes");
+            var candidates = ResourceMirrors.ModrinthManifestDownloadCandidates(downloads);
+            if (!item.TryGetProperty("hashes", out var hashes)) throw new InvalidDataException("整合包文件缺少可信摘要");
             var relative = SafeRelative(item.GetProperty("path").GetString() ?? string.Empty);
             var staged = Path.Combine(stage, $"file-{fileIndex++}.bin");
             budget.AddFile();
             // 按声明大小提前拒绝；实际下载字节仍会在 download 内逐块计入总量。
             budget.EnsureFits(Math.Max(0, size));
-            await download(downloads[0]!, staged, hashes, size, budget, token, _ => { });
+            await download(candidates, staged, hashes, size, budget, token, _ => { }, relative);
             pending.Add(new PendingFile(staged, relative));
         }
 
@@ -223,10 +340,42 @@ public sealed class ResourceInstallService
         }
     }
 
-    private static void ValidateDependencies(ResourceInstallRequest request, Dictionary<string, ResourceInstallItem> selected,
+    private static async Task DownloadManifestCandidatesWithDelegateAsync(DownloadFileAsync download, IReadOnlyList<string> addresses,
+        string path, JsonElement hashes, long expectedSize, InstallBudget budget, CancellationToken token, Action<int> onProgress, string label)
+    {
+        var urls = addresses.Where(url => !string.IsNullOrWhiteSpace(url)).Distinct(StringComparer.Ordinal).ToList();
+        if (urls.Count == 0) throw new InvalidDataException($"下载失败：{label}（没有可用的下载地址）");
+        Exception? lastError = null;
+        foreach (var address in urls)
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                await download(address, path, hashes, expectedSize, budget, token, onProgress);
+                return;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                DiscardPartial(path, budget);
+                throw;
+            }
+            catch (Exception error) when (IsRetryableDownloadFailure(error))
+            {
+                lastError = error;
+                DiscardPartial(path, budget);
+            }
+        }
+        throw new InvalidDataException($"下载失败：{label}（已尝试 {urls.Count} 个来源，最后原因：{lastError?.Message ?? "未知错误"}）", lastError);
+    }
+
+    private Task DownloadManifestFileAsync(IReadOnlyList<string> addresses, string path, JsonElement hashes, long expectedSize,
+        InstallBudget budget, CancellationToken token, Action<int> onProgress, string label) =>
+        DownloadWithFallbackAsync(addresses, path, ExpectedHash.Parse(hashes), expectedSize, budget, token, onProgress, label);
+
+    private static void ValidateDependencies(IReadOnlyList<ResourceInstallItem> items, Dictionary<string, ResourceInstallItem> selected,
         Dictionary<string, JsonDocument> versions, string gameVersion, string loader)
     {
-        foreach (var item in request.Items)
+        foreach (var item in items)
         {
             var root = versions[item.ProjectId].RootElement;
             ModrinthCompatibility.ValidateVersion(root, item.ProjectId, item.Type, gameVersion, loader);
@@ -247,21 +396,74 @@ public sealed class ResourceInstallService
         }
     }
 
-    private static async Task<JsonDocument> GetJsonAsync(string address, CancellationToken token)
+    private async Task<JsonDocument> GetJsonAsync(string address, CancellationToken token)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, ValidateApiUrl(address));
-        using var response = await Http.Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        using var request = new HttpRequestMessage(HttpMethod.Get, ResourceMirrors.ValidateModrinthApiUrl(address));
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
         response.EnsureSuccessStatusCode();
         return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(token), cancellationToken: token);
     }
 
-    private static async Task DownloadVerifiedAsync(string address, string path, JsonElement hashes, long expectedSize,
-        InstallBudget budget, CancellationToken token, Action<int> onProgress)
+    internal readonly record struct ExpectedHash(HashAlgorithmName Algorithm, string Value)
     {
-        var uri = ValidateDownloadUrl(address);
-        var (algorithm, expectedHash) = GetHash(hashes);
+        public static ExpectedHash Parse(JsonElement hashes)
+        {
+            if (hashes.ValueKind != JsonValueKind.Object) throw new InvalidDataException("缺少可信摘要，拒绝安装");
+            foreach (var name in new[] { "sha512", "sha256", "sha1" })
+            {
+                if (hashes.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String)
+                {
+                    var hash = value.GetString()!.ToLowerInvariant();
+                    var expectedLength = name switch { "sha512" => 128, "sha256" => 64, _ => 40 };
+                    if (hash.Length != expectedLength || !hash.All(Uri.IsHexDigit)) throw new InvalidDataException("资源摘要格式无效");
+                    var algorithm = name switch { "sha512" => HashAlgorithmName.SHA512, "sha256" => HashAlgorithmName.SHA256, _ => HashAlgorithmName.SHA1 };
+                    return new ExpectedHash(algorithm, hash);
+                }
+            }
+            throw new InvalidDataException("缺少可信摘要，拒绝安装");
+        }
+
+        public static ExpectedHash Sha1(string sha1)
+        {
+            if (sha1 is not { Length: 40 } || !sha1.All(Uri.IsHexDigit)) throw new InvalidDataException("资源摘要格式无效");
+            return new ExpectedHash(HashAlgorithmName.SHA1, sha1.ToLowerInvariant());
+        }
+    }
+
+    private async Task DownloadWithFallbackAsync(IReadOnlyList<string> candidates, string path, ExpectedHash expected, long expectedSize,
+        InstallBudget budget, CancellationToken token, Action<int> onProgress, string label)
+    {
+        var urls = candidates.Where(url => !string.IsNullOrWhiteSpace(url)).Distinct(StringComparer.Ordinal).ToList();
+        if (urls.Count == 0) throw new InvalidDataException($"下载失败：{label}（没有可用的下载地址）");
         if (expectedSize < 0 || expectedSize > InstallBudget.SingleFileLimit) throw new InvalidDataException("单个资源大小无效或超过 1 GB");
         budget.EnsureFits(expectedSize);
+        Exception? lastError = null;
+        foreach (var url in urls)
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                await DownloadSingleAsync(url, path, expected, expectedSize, budget, token, onProgress);
+                return;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                DiscardPartial(path, budget);
+                throw;
+            }
+            catch (Exception error) when (IsRetryableDownloadFailure(error))
+            {
+                lastError = error;
+                DiscardPartial(path, budget);
+            }
+        }
+        throw new InvalidDataException($"下载失败：{label}（已尝试 {urls.Count} 个来源，最后原因：{lastError?.Message ?? "未知错误"}）", lastError);
+    }
+
+    private async Task DownloadSingleAsync(string address, string path, ExpectedHash expected, long expectedSize,
+        InstallBudget budget, CancellationToken token, Action<int> onProgress)
+    {
+        var uri = ResourceMirrors.ValidateDownloadUrl(address);
         using var response = await SendDownloadAsync(uri, token);
         response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength is { } declared)
@@ -270,7 +472,22 @@ public sealed class ResourceInstallService
             budget.EnsureFits(declared);
         }
         var stream = await response.Content.ReadAsStreamAsync(token);
-        await StreamToFileAsync(stream, path, algorithm, expectedHash, expectedSize, budget, token, onProgress);
+        await StreamToFileAsync(stream, path, expected.Algorithm, expected.Value, expectedSize, budget, token, onProgress);
+    }
+
+    private static bool IsRetryableDownloadFailure(Exception error) =>
+        error is InvalidDataException or HttpRequestException or IOException or OperationCanceledException;
+
+    private static void DiscardPartial(string path, InstallBudget budget)
+    {
+        try
+        {
+            if (!File.Exists(path)) return;
+            var length = new FileInfo(path).Length;
+            File.Delete(path);
+            budget.Release(length);
+        }
+        catch { }
     }
 
     internal static async Task StreamToFileAsync(Stream stream, string path, HashAlgorithmName algorithm, string expectedHash,
@@ -299,12 +516,12 @@ public sealed class ResourceInstallService
             throw new InvalidDataException($"资源 {algorithm.Name} 校验失败");
     }
 
-    private static async Task<HttpResponseMessage> SendDownloadAsync(Uri uri, CancellationToken token)
+    private async Task<HttpResponseMessage> SendDownloadAsync(Uri uri, CancellationToken token)
     {
         for (var attempt = 0; attempt <= 5; attempt++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            var response = await Http.Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+            var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
             var redirect = response.StatusCode is HttpStatusCode.MovedPermanently or HttpStatusCode.Redirect
                 or HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect;
             if (!redirect) return response;
@@ -313,51 +530,12 @@ public sealed class ResourceInstallService
                 response.Dispose();
                 throw new InvalidDataException("资源下载重定向次数过多或地址无效");
             }
-            var next = ValidateDownloadUrl(new Uri(uri, response.Headers.Location).AbsoluteUri);
+            var next = ResourceMirrors.ValidateDownloadUrl(new Uri(uri, response.Headers.Location).AbsoluteUri);
             response.Dispose();
             uri = next;
         }
         throw new InvalidDataException("资源下载重定向次数过多");
     }
-
-    private static (HashAlgorithmName Algorithm, string Hash) GetHash(JsonElement hashes)
-    {
-        foreach (var name in new[] { "sha512", "sha256", "sha1" })
-        {
-            if (hashes.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String)
-            {
-                var hash = value.GetString()!.ToLowerInvariant();
-                var expectedLength = name switch { "sha512" => 128, "sha256" => 64, _ => 40 };
-                if (hash.Length != expectedLength || !hash.All(Uri.IsHexDigit)) throw new InvalidDataException("资源摘要格式无效");
-                var algorithm = name switch { "sha512" => HashAlgorithmName.SHA512, "sha256" => HashAlgorithmName.SHA256, _ => HashAlgorithmName.SHA1 };
-                return (algorithm, hash);
-            }
-        }
-        throw new InvalidDataException("缺少可信摘要，拒绝安装");
-    }
-
-    private static Uri ValidateApiUrl(string address)
-    {
-        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || uri.UserInfo.Length > 0)
-            throw new InvalidDataException("Modrinth API 地址无效");
-        if (!string.Equals(uri.IdnHost, "api.modrinth.com", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Modrinth API 域名无效");
-        return uri;
-    }
-
-    private static Uri ValidateDownloadUrl(string address)
-    {
-        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || uri.UserInfo.Length > 0)
-            throw new InvalidDataException("只允许安全的 HTTPS 下载地址");
-        var host = uri.IdnHost.ToLowerInvariant();
-        if (!DownloadHosts.Contains(host)) throw new InvalidDataException("资源下载域名不在允许列表");
-        return uri;
-    }
-
-    private static readonly HashSet<string> DownloadHosts = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "cdn.modrinth.com", "cdn.modrinth.net", "edge.forgecdn.net", "mediafilez.forgecdn.net",
-    };
 
     internal static string Destination(string type, string filename, string root, InstanceLayout layout)
     {
