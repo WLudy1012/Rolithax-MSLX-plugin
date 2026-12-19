@@ -17,6 +17,7 @@ namespace Rolithax.Plugin.DaemonExtensions.Pairing;
 /// - POST /redeem              兑换配对码（AllowAnonymous + 签名/时效/一次性/IP 限速）
 /// - GET  /devices             已配对设备列表（admin，脱敏）
 /// - POST /devices/{id}/revoke  撤销设备（admin，删除配对用户使 Key 立即失效）
+/// - PATCH /devices/{id}/name  重命名链接名称（admin，同步设备记录与配对用户显示名）
 /// </summary>
 public static class PairingEndpoints
 {
@@ -99,6 +100,20 @@ public static class PairingEndpoints
         {
             var deviceId = (string?)ctx.Request.RouteValues["deviceId"] ?? string.Empty;
             var (code, message, data) = service.Revoke(deviceId);
+            await WriteAsync(ctx, code, message, data);
+        }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
+
+        group.MapPatch("/devices/{deviceId}/name", async (HttpContext ctx) =>
+        {
+            var request = await ReadBodyAsync<RenameDeviceRequest>(ctx);
+            if (request == null)
+            {
+                await WriteAsync(ctx, 400, "请求体不合法");
+                return;
+            }
+            var deviceId = (string?)ctx.Request.RouteValues["deviceId"] ?? string.Empty;
+            var actorId = ctx.User?.FindFirst("UserId")?.Value;
+            var (code, message, data) = service.RenameDevice(deviceId, request.LinkName, actorId);
             await WriteAsync(ctx, code, message, data);
         }).RequireAuthorization(new AuthorizeAttribute { Roles = "admin" });
     }

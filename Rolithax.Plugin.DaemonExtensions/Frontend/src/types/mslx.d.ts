@@ -16,6 +16,8 @@ declare global {
     /** 宿主 Pinia store 集合（getUserStore 等） */
     MSLX_Stores: any;
     MSLX_API: any;
+    /** 多节点上下文（v1.7.6+）：{ create, use }；use() 返回带 request/resourceUrl 的节点上下文 */
+    MSLX_NodeContext?: any;
   }
 }
 

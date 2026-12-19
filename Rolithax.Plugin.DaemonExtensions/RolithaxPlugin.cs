@@ -6,7 +6,10 @@ using Rolithax.Plugin.DaemonExtensions.ServerIcon;
 using Rolithax.Plugin.DaemonExtensions.Resources;
 using Rolithax.Plugin.DaemonExtensions.Schema;
 using MSLX.SDK;
+using MSLX.SDK.Interfaces;
+using MSLX.SDK.IServices;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
+using Microsoft.Extensions.DependencyInjection;
 
 [assembly: ApplicationPart("Rolithax.Plugin.DaemonExtensions")]
 
@@ -37,7 +40,7 @@ public sealed class RolithaxPlugin : IPlugin
     public string Name => "Rolithax Launcher Daemon 扩展";
 
     public string Description =>
-        "Rolithax Launcher 配套扩展，提供扫码配对、设备图标与服务器本机资源安装。";
+        "Rolithax Launcher 配套扩展，提供扫码配对、设备图标、服务器本机资源安装与 Rolithax Schema 面板后端。";
 
     public string Version => AssemblyVersion;
 
@@ -51,11 +54,33 @@ public sealed class RolithaxPlugin : IPlugin
 
     public string Icon => "https://cdnjson.com/images/2026/10/10/ic_launcher_foreground.png";
 
+    // 说明：当前工作区 MSLX.SDK 为 1.7.3，尚未定义 PluginMultiNodeSupport / SupportsMultiNode；
+    // 编译不过故暂不声明。SDK 升级到含该成员后可在本类补：public PluginMultiNodeSupport SupportsMultiNode => PluginMultiNodeSupport.Unsupported;
+
     private PairingService? _pairing;
     private ServerIconService? _serverIcon;
     private ResourceInstallService? _resourceInstaller;
     private WorkerDeployment? _workerDeployment;
+    private SchemaWebRuntime? _schemaWeb;
+    private FeatureSettings? _features;
+    private IInstanceConsoleService? _instanceConsole;
+    private IInstanceLifecycleService? _instanceLifecycle;
     private bool _pairingInitialized;
+
+    public void OnPluginInitialize(IServiceProvider serviceProvider)
+    {
+        // 这些宿主服务为单例（Program.cs 注册）；取不到时 Schema 运行时返回 501/503 可读降级，不影响其它端点。
+        try { _instanceConsole = serviceProvider.GetService(typeof(IInstanceConsoleService)) as IInstanceConsoleService; }
+        catch (Exception error)
+        {
+            SafeLogError("[SchemaWeb] 无法解析 IInstanceConsoleService", error);
+        }
+        try { _instanceLifecycle = serviceProvider.GetService(typeof(IInstanceLifecycleService)) as IInstanceLifecycleService; }
+        catch (Exception error)
+        {
+            SafeLogError("[SchemaWeb] 无法解析 IInstanceLifecycleService", error);
+        }
+    }
 
     public void OnLoad()
     {
@@ -73,6 +98,16 @@ public sealed class RolithaxPlugin : IPlugin
         // 宿主机 Worker：已一键部署则随 Daemon 一起拉起
         _workerDeployment ??= new WorkerDeployment();
         _workerDeployment.EnsureStarted();
+
+        // Schema Web 后端：准备插件库/源存储、原生运行时与日志订阅
+        try
+        {
+            EnsureSchemaWeb();
+        }
+        catch (Exception error)
+        {
+            SafeLogError("[SchemaWeb] 初始化失败", error);
+        }
     }
 
     public void OnUnload()
@@ -81,6 +116,9 @@ public sealed class RolithaxPlugin : IPlugin
         _pairing?.Shutdown();
         _resourceInstaller?.Shutdown();
         _workerDeployment?.Stop();
+        try { _schemaWeb?.Dispose(); }
+        catch (Exception error) { SafeLogError("[SchemaWeb] 卸载清理失败", error); }
+        _schemaWeb = null;
         _pairingInitialized = false;
     }
 
@@ -102,7 +140,7 @@ public sealed class RolithaxPlugin : IPlugin
             return await next(context);
         });
 
-        var features = new FeatureSettings();
+        var features = _features ??= new FeatureSettings();
         FeatureEndpoints.Map(api, features);
         _pairing.DeviceInvalidated -= OnDeviceInvalidated;
         _pairing.DeviceInvalidated += OnDeviceInvalidated;
@@ -113,7 +151,37 @@ public sealed class RolithaxPlugin : IPlugin
         ResourceInstallEndpoints.Map(features.Guard(api.MapGroup("/resources"), "resourceInstall"), _resourceInstaller, "");
         SchemaEndpoints.Map(api.MapGroup("/schema"), features, pairing);
 
-        global::MSLX.SDK.MSLX.Logger.Info($"[{PluginId}] Rolithax 扩展已挂载配对、图标和资源安装接口");
+        // Schema Web 后端（插件库/源/安装/导入、实例绑定/面板会话、命令/动作/媒体）
+        try
+        {
+            SchemaWebEndpoints.Map(api.MapGroup("/schema/web"), EnsureSchemaWeb(), features);
+        }
+        catch (Exception error)
+        {
+            SafeLogError("[SchemaWeb] 挂载接口失败", error);
+        }
+
+        global::MSLX.SDK.MSLX.Logger.Info($"[{PluginId}] Rolithax 扩展已挂载配对、图标、资源安装与 Schema Web 接口");
+    }
+
+    private SchemaWebRuntime EnsureSchemaWeb()
+    {
+        if (_schemaWeb is not null) return _schemaWeb;
+        _features ??= new FeatureSettings();
+        var root = NativeSchemaRuntime.DefaultStorageRoot();
+        IMSLXEvents? events = null;
+        try { events = global::MSLX.SDK.MSLX.Events; }
+        catch { /* 宿主未提供事件总线时退化为无实时日志（仍可轮询面板） */ }
+        var runtime = new SchemaWebRuntime(root, _instanceConsole, _instanceLifecycle, events, _features);
+        runtime.Start();
+        _schemaWeb = runtime;
+        return runtime;
+    }
+
+    private static void SafeLogError(string message, Exception error)
+    {
+        try { global::MSLX.SDK.MSLX.Logger.Error($"{message}: {error.GetType().Name}: {error.Message}"); }
+        catch { /* 日志不可用时忽略 */ }
     }
 
     private void OnDeviceInvalidated(string userId) => _resourceInstaller?.CancelForUser(userId);

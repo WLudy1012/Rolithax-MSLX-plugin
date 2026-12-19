@@ -15,6 +15,7 @@ internal static class TestHost
 {
     public static readonly FakeUserStore Users = new();
     public static readonly FakePluginConfig PluginConfig = new();
+    public static readonly FakeServerStore Servers = new();
     private static readonly object Gate = new();
     private static bool _initialized;
 
@@ -30,6 +31,7 @@ internal static class TestHost
         }
         Users.Clear();
         PluginConfig.Clear();
+        Servers.Clear();
     }
 
     public static UserInfo AddUser(string username, string role = "user", params string[] resources)
@@ -63,7 +65,7 @@ internal sealed class FakeConfig : IMSLXConfig
     public T LoadJson<T>(string path) where T : JToken => throw new NotSupportedException();
     public void SaveJson<T>(string path, T data) where T : JToken => throw new NotSupportedException();
     public IMainConfigBridge Main => throw new NotSupportedException();
-    public IServerConfigBridge Servers => throw new NotSupportedException();
+    public IServerConfigBridge Servers => TestHost.Servers;
     public IFrpConfigBridge Frp => throw new NotSupportedException();
     public ITaskConfigBridge Tasks => throw new NotSupportedException();
     public IUserConfigBridge Users => TestHost.Users;
@@ -194,7 +196,17 @@ internal sealed class FakeUserStore : IUserConfigBridge
 
     public bool UpdateUserResources(string userId, List<string> newResources) => false;
 
-    public bool HasResourcePermission(string userId, string type, int id) => false;
+    public bool HasResourcePermission(string userId, string type, int id)
+    {
+        if (userId == "system-admin") return true;
+        lock (_gate)
+        {
+            var user = _users.FirstOrDefault(u => u.Id == userId);
+            if (user is null) return false;
+            if (user.Role == "admin") return true;
+            return user.Resources.Contains($"{type}:{id}");
+        }
+    }
 
     public int Count
     {
@@ -205,4 +217,47 @@ internal sealed class FakeUserStore : IUserConfigBridge
     {
         lock (_gate) return _users.ToList();
     }
+}
+
+/// <summary>内存实例列表：Web 端点测试用它提供 Instances/GetServer/目录布局所需的实例信息。</summary>
+internal sealed class FakeServerStore : IServerConfigBridge
+{
+    private readonly object _gate = new();
+    private readonly List<McServerInfo.ServerInfo> _servers = new();
+
+    public void Clear()
+    {
+        lock (_gate) _servers.Clear();
+    }
+
+    public void Add(McServerInfo.ServerInfo server)
+    {
+        lock (_gate)
+        {
+            _servers.RemoveAll(item => item.ID == server.ID);
+            _servers.Add(server);
+        }
+    }
+
+    public JArray ReadServerList()
+    {
+        lock (_gate) return JArray.FromObject(_servers);
+    }
+
+    public List<McServerInfo.ServerInfo> GetServerList()
+    {
+        lock (_gate) return _servers.ToList();
+    }
+
+    public void WriteServerList(JArray content) => throw new NotSupportedException();
+    public bool CreateServer(McServerInfo.ServerInfo server) => throw new NotSupportedException();
+    public bool DeleteServer(uint serverId, bool deleteFiles = false) => throw new NotSupportedException();
+    public bool UpdateServer(McServerInfo.ServerInfo updatedServer) => throw new NotSupportedException();
+
+    public McServerInfo.ServerInfo? GetServer(uint serverId)
+    {
+        lock (_gate) return _servers.FirstOrDefault(item => item.ID == (int)serverId);
+    }
+
+    public uint GenerateServerId() => throw new NotSupportedException();
 }

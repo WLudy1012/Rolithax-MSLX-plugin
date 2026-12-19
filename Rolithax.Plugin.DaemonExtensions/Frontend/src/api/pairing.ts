@@ -6,6 +6,7 @@ import type {
   PairCodeModel,
   PairedDeviceModel,
   PairingConfigModel,
+  RenamePairDeviceResult,
 } from './model/pairing';
 
 // 鉴权头与响应解包由宿主 request 拦截器处理。
@@ -39,6 +40,26 @@ export async function revokePairDevice(deviceId: string) {
   return await request.post({
     url: `${pairingApi}/devices/${encodeURIComponent(deviceId)}/revoke`,
   });
+}
+
+/**
+ * 管理员重命名设备链接名称：同步更新设备记录与配对用户显示名。
+ * 宿主 request 对 PATCH/PUT 直接返回原生 AxiosResponse（不自动解包），这里统一解包并校验 code。
+ */
+export async function renamePairDevice(deviceId: string, linkName: string): Promise<RenamePairDeviceResult> {
+  const response = await request.patch(
+    {
+      url: `${pairingApi}/devices/${encodeURIComponent(deviceId)}/name`,
+      data: { linkName },
+    },
+    { isReturnNativeResponse: true },
+  );
+  // 兼容宿主返回原生响应（{ data: { code, message, data } }）或已解包（{ code, message, data }）两种实现。
+  const payload = response?.data?.code !== undefined ? response.data : response;
+  if (payload?.code !== 200 || payload.data == null) {
+    throw new Error(payload?.message || '服务端返回了无效响应');
+  }
+  return payload.data as RenamePairDeviceResult;
 }
 
 /** 实例资源多选器数据源：复用 Daemon 既有实例列表接口，映射为后端要求的 server:xx 资源标识 */

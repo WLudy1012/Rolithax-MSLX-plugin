@@ -38,6 +38,9 @@
     <!-- 宿主机 Worker 归档内嵌进插件 DLL，供「一键部署」按当前平台解压并启动 -->
     <EmbeddedResource Include="dist/Rolithax.Schema.Worker-*.zip"
                       LogicalName="Rolithax.Plugin.DaemonExtensions.WorkerAssets.%(Filename)%(Extension)" />
+    <!-- Schema 原生运行时（Windows x64）：运行时先校验 SHA-256 再提取到插件数据目录加载 -->
+    <EmbeddedResource Include="SchemaAssets/win-x64/rolithax_schema.dll"
+                      LogicalName="Rolithax.Plugin.DaemonExtensions.SchemaAssets.win-x64.rolithax_schema.dll" />
   </ItemGroup>
 
   <ItemGroup>

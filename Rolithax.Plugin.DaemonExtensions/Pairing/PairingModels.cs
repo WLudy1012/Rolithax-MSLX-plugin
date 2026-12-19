@@ -26,7 +26,25 @@ public sealed class CreateCodeRequest
     public string Scope { get; set; } = "full";
     public List<string> Resources { get; set; } = new();
     public int? DeviceTtlDays { get; set; }
+
+    /// <summary>
+    /// 自定义链接名称（可选，最多 48 字）。会去除首尾空白、折叠连续空白并清理控制字符；
+    /// 留空时在兑换阶段回退扫码设备上报的设备名。
+    /// </summary>
+    public string? LinkName { get; set; }
+
+    /// <summary>
+    /// 旧版设备名提示字段，仅作为 <see cref="LinkName"/> 缺省或清洗后为空时的兼容回退；
+    /// 新客户端应发送 <see cref="LinkName"/>。
+    /// </summary>
     public string? DeviceNameHint { get; set; }
+}
+
+/// <summary>管理员重命名设备链接名称请求。</summary>
+public sealed class RenameDeviceRequest
+{
+    /// <summary>新的链接名称（必填，1–48 字；去除首尾空白、折叠空白并清理控制字符）。</summary>
+    public string? LinkName { get; set; }
 }
 
 public sealed class DaemonAddressRequest
@@ -52,7 +70,13 @@ public sealed class RedeemRequest
 public sealed class DeviceRecord
 {
     public string DeviceId { get; set; } = string.Empty;
+
+    /// <summary>链接名称：设备列表展示的 <c>name</c> 与管理端重命名的对象。</summary>
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>客户端兑换时上报的原始设备名，仅作审计保留，不用于列表展示；旧记录可能为空。</summary>
+    public string? DeviceName { get; set; }
+
     public string Fingerprint { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
     public string Username { get; set; } = string.Empty;

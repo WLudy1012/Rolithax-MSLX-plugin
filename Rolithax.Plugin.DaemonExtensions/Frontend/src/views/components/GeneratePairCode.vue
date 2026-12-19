@@ -6,6 +6,7 @@ import QrcodeVue from 'qrcode.vue';
 
 import { getInstanceOptions, postPairCode, savePairingConfig } from '../../api/pairing';
 import type { PairCodeModel, PairingConfigModel } from '../../api/model/pairing';
+import { LINK_NAME_MAX_LENGTH, linkNameLength, normalizeLinkName } from '../../api/model/pairing';
 
 const props = defineProps<{ config: PairingConfigModel }>();
 const isAdmin = computed(() => props.config.canEditAddress);
@@ -14,6 +15,7 @@ const form = reactive({
   scope: isAdmin.value ? ('full' as 'full' | 'limited') : ('limited' as const),
   resources: [] as string[],
   deviceTtlDays: 30,
+  linkName: '',
   publicUrl: props.config.publicUrl,
 });
 const savedPublicUrl = ref(props.config.publicUrl);
@@ -63,6 +65,11 @@ let timer: ReturnType<typeof setInterval> | null = null;
 
 async function handleGenerate() {
   if (generating.value) return;
+  const linkName = normalizeLinkName(form.linkName);
+  if (linkNameLength(linkName) > LINK_NAME_MAX_LENGTH) {
+    MessagePlugin.warning(`链接名称最多 ${LINK_NAME_MAX_LENGTH} 个字符`);
+    return;
+  }
   if (isAdmin.value && form.scope === 'limited' && form.resources.length === 0) {
     MessagePlugin.warning('受限范围请至少选择一个实例资源');
     return;
@@ -73,7 +80,9 @@ async function handleGenerate() {
       scope: isAdmin.value ? form.scope : 'limited',
       resources: isAdmin.value && form.scope === 'limited' ? form.resources : [],
       deviceTtlDays: form.deviceTtlDays,
+      linkName,
     });
+    form.linkName = linkName;
     pairCode.value = data;
     showManualCopy.value = false;
     startCountdown(data?.expiresInSeconds || 120);
@@ -189,6 +198,20 @@ onUnmounted(stopCountdown);
 
     <div class="pairing-layout">
       <div class="flex-1 min-w-0 flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <label class="rolithax-title text-xs font-bold">链接名称（可选，留空使用设备名）</label>
+          <t-input
+            v-model="form.linkName"
+            clearable
+            :maxlength="LINK_NAME_MAX_LENGTH"
+            show-limit-number
+            placeholder="例如：我的手机、客厅电脑"
+          />
+          <span class="rolithax-placeholder text-xs">
+            显示在已配对设备列表与配对用户名中（保留“配对设备 ”前缀）；留空则使用扫码设备上报的设备名，之后可在设备列表中重命名。
+          </span>
+        </div>
+
         <div v-if="isAdmin" class="flex flex-col gap-2">
           <label class="rolithax-title text-xs font-bold">授权范围</label>
           <t-radio-group v-model="form.scope" variant="default-filled">
@@ -237,6 +260,9 @@ onUnmounted(stopCountdown);
           <div class="rolithax-title text-sm font-mono tracking-widest">配对码 {{ pairCode.code }}</div>
           <div class="text-xs" :class="expired ? 'rolithax-expired' : 'rolithax-muted'">
             {{ expired ? '已过期，请重新生成' : `剩余 ${remaining} 秒 · 单次有效 · ${pairCode.scope === 'full' ? '完整权限' : '受限'}` }}
+          </div>
+          <div v-if="pairCode.linkName" class="rolithax-muted text-xs max-w-full break-all">
+            链接名称：{{ pairCode.linkName }}
           </div>
           <div class="flex items-center gap-2">
             <t-button size="small" variant="text" :disabled="expired" @click="copyPayload">

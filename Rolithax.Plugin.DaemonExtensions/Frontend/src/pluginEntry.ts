@@ -1,6 +1,7 @@
 import './style.css';
 
 import PairingPage from './views/PairingPage.vue';
+import SchemaPage from './views/SchemaPage.vue';
 
 const loadedVersion = import.meta.url.match(/\/plugins\/[^/]+\/([^/]+)\//)?.[1];
 
@@ -26,6 +27,18 @@ export const pluginConfig = {
         name: 'mslx-plugin-rolithax-home',
         component: PairingPage,
         meta: { title: 'Rolithax 中心', hidden: true, roleCode: ['admin', 'user'] },
+      }],
+    },
+    {
+      path: '/mslx-plugin-rolithax-schema',
+      name: 'mslx-plugin-rolithax-schema',
+      component: 'HOST_LAYOUT',
+      meta: { title: 'Rolithax Schema', icon: 'app', roleCode: ['admin', 'user'] },
+      children: [{
+        path: '',
+        name: 'mslx-plugin-rolithax-schema-home',
+        component: SchemaPage,
+        meta: { title: 'Rolithax Schema', hidden: true, roleCode: ['admin', 'user'] },
       }],
     },
   ],

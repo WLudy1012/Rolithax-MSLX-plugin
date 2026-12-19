@@ -41,6 +41,10 @@
 **独立受限**的 API Key，免去手输长 Key。每台配对设备对应一个独立的 Daemon 用户：可撤销、可过期
 （默认 30 天，可选 1–365 天）、可审计，服务端只保存 API Key 前缀，完整 Key 仅返回给扫码设备一次。
 
+每张配对码可携带一个可选的**链接名称**（`linkName`，最多 48 字）：它决定设备列表展示的名称和配对用户的显示名，
+而不是客户端上报的设备名；留空时回退扫码设备上报的 `deviceName`。管理员可在「已配对设备」中重命名，
+或调用 `PATCH /devices/{deviceId}/name`，设备记录与 Daemon 配对用户的显示名会同步更新。
+
 `redeem` 允许匿名兑换；配置地址和设备管理要求 **admin** 角色，生成二维码要求登录用户。
 
 ### 授权期限与撤销
@@ -51,6 +55,8 @@
 - **插件卸载即撤销**：Daemon 自身的 API Key 鉴权不识别设备到期时间，所以插件停用、移除或在面板中覆盖更新（调用 `OnUnload`）时会撤销全部配对设备（状态 `plugin-unloaded`），需要重新扫码。按下文「从旧版本升级」先停止 Daemon 再替换 DLL 不触发此行为。直接删除 DLL 且 Daemon 未走卸载流程时，插件没有机会收回凭据，请同时在用户管理中删除 `pair_` 开头的配对用户。
 - **签发者失效即作废**：兑换时重新核对签发者仍然存在、`scope=full` 的签发者仍是管理员，并把权限收敛到签发者当前拥有的实例；签发者删除后，未兑换的配对码立即不可兑换。
 - **替换旧设备需要出示旧 Key**：`redeem` 请求可带 `previousApiKey`。只有它对应一台未撤销、未到期、指纹与本次提交一致的已配对设备时，才会撤销该旧设备（其下级设备改挂到新设备）。仅凭 `deviceFingerprint` 不会撤销任何设备；不带或带错时新设备与现有设备并存，由管理员在设备列表中撤销。
+- **链接名称与设备名分离**：`/codes` 接受可选的 `linkName`：去除首尾空白、把连续空白折叠为一个空格、清理控制字符，最多 48 个 Unicode 码点（中文与 emoji 均算 1 个字符）；出码时超长内容按码点截断并在响应中回传实际采用的 `linkName`。旧字段 `deviceNameHint` 保留兼容，仅当 `linkName` 缺省或清洗后为空时作为回退。兑换时链接名称优先取配对码中的自定义名称，否则回退请求里的 `deviceName`；结果写入 `DeviceRecord.Name`（设备列表 `name` 字段值）与配对用户显示名 `配对设备 <链接名称>`（前缀保留）。客户端上报的原始设备名只保存在设备记录 `deviceName` 中供审计，不出现在设备列表响应里；旧记录首次重命名时会把原 `Name` 留存为 `deviceName`。
+- **管理员重命名链接名称**：`PATCH /devices/{deviceId}/name`（body `{ "linkName": "..." }`）先校验 1–48 字并拒绝空名称/纯控制字符，再同步更新 `DeviceRecord.Name` 与对应用户的 `Name`（`UpdateUser`），保留其 API Key、密码哈希、角色与实例资源。空名称或超长返回 400，设备不存在返回 404，设备已撤销/已过期或配对用户不存在返回 409，同步用户或保存记录失败返回 500（保存失败会尝试回滚用户显示名），成功返回 `{ deviceId, linkName }`；日志记录旧名 → 新名、设备 ID 与操作者。重命名不会改变设备到期时间、权限或凭据。
 
 首次安装时需要管理员在面板中保存 Daemon 对外地址；未配置地址时，`/codes` 会返回 400，避免二维码携带不可访问的请求地址。
 
@@ -58,10 +64,11 @@
 | --- | --- | --- |
 | GET | `/config` | 读取已保存的 Daemon 地址和当前用户可执行的操作 |
 | PUT | `/config` | 管理员保存 Daemon 对外地址 |
-| POST | `/codes` | 生成一次性配对码（TTL 120s，仅内存保存）。管理员可选择 `scope=full\|limited` 和 `resources[]`；普通用户强制使用自己的资源权限 |
-| POST | `/redeem` | 兑换配对码（匿名端点，插件内部强校验：HMAC 签名 / 时效 / 一次性 / IP 限速与失败锁定 / 签发者仍有效）。可选 `previousApiKey` 用于换发同一设备的旧凭据 |
-| GET | `/devices` | 已配对设备列表（脱敏：Key 前缀、指纹前缀、状态、有效期） |
+| POST | `/codes` | 生成一次性配对码（TTL 120s，仅内存保存）。管理员可选择 `scope=full\|limited` 和 `resources[]`；普通用户强制使用自己的资源权限。可选 `linkName` 设置链接名称（最多 48 字），留空则兑换时回退 `deviceName`；响应回传实际采用的 `linkName`（未指定时省略） |
+| POST | `/redeem` | 兑换配对码（匿名端点，插件内部强校验：HMAC 签名 / 时效 / 一次性 / IP 限速与失败锁定 / 签发者仍有效）。链接名称优先取配对码中的自定义名称，否则回退 `deviceName`；响应回传 `linkName`。可选 `previousApiKey` 用于换发同一设备的旧凭据 |
+| GET | `/devices` | 已配对设备列表（脱敏：`name` 即链接名称，另含 Key 前缀、指纹前缀、状态、有效期） |
 | POST | `/devices/{deviceId}/revoke` | 撤销设备（删除配对用户，Key 立即失效） |
+| PATCH | `/devices/{deviceId}/name` | 管理员重命名链接名称（body `{ "linkName": "..." }`，1–48 字），同步设备记录与配对用户显示名，成功返回 `{ deviceId, linkName }` |
 
 二维码载荷为 `mslxp1:` + Base64Url(JSON)，`payload` 字段即二维码原文；面板与 App 只负责显示/回传，
 **不自行拼装或验签**（客户端无安装密钥）。配对码 120 秒过期、单次使用、仅内存保存；同 IP 每分钟
@@ -117,14 +124,14 @@
 
 ---
 
-普通用户生成二维码时，服务端忽略请求中的 `scope` 和 `resources`，直接复制当前登录用户的 `Resources`，新设备角色固定为 `user`。管理员可生成完整权限设备，也可生成指定实例的受限设备。
+普通用户生成二维码时，服务端忽略请求中的 `scope` 和 `resources`，直接复制当前登录用户的 `Resources`，新设备角色固定为 `user`。管理员可生成完整权限设备，也可生成指定实例的受限设备。任何登录用户生成二维码时都可以填写可选的链接名称；重命名设备仅管理员可操作。
 
 ## 数据位置
 
 - 扩展 API 开关：插件 `mslx-plugin-rolithax` 的配置项 `enabledApis`。
-- 配对配置：`<AppData>/PluginsData/mslx-pair/Config.json`（安装密钥 + Daemon 地址 + 设备记录，设备记录含签发者 `issuedBy`）
+- 配对配置：`<AppData>/PluginsData/mslx-pair/Config.json`（安装密钥 + Daemon 地址 + 设备记录；`Name` 为链接名称，设备记录另含签发者 `issuedBy` 与仅作审计的原始设备名 `deviceName`）
 - 图标缓存：`<AppData>/PluginsData/mslx-icon/IconCache/<实例 id>.png`（TTL 24 小时）
-- 配对设备对应的用户：Daemon `UserList.json` 中用户名形如 `pair_dxxxxxxxxxx`
+- 配对设备对应的用户：Daemon `UserList.json` 中用户名形如 `pair_dxxxxxxxxxx`，显示名形如 `配对设备 <链接名称>`；管理员重命名链接名称时会同步更新该显示名
 
 ## Rolithax Schema 接口
 
@@ -142,10 +149,36 @@
 
 宿主机预设和权限由独立进程管理，部署与授权见 [Worker 说明](../Rolithax.Schema.Worker/README.md)。
 
+## Rolithax Schema Web（Web 面板）
+
+独立菜单 **「Rolithax Schema」**（路由 `/mslx-plugin-rolithax-schema`）提供 Web 端完整的 Rolithax Schema 使用体验，接口约定见 [docs/schema-web-api.md](../docs/schema-web-api.md)：
+
+- **插件中心**：管理插件源（默认官方 GitHub 源，可增删 HTTPS 源）；按源浏览目录、搜索、安装/更新、上传 ZIP 导入、卸载；普通用户可浏览，安装/导入/卸载与源变更仅管理员可操作。
+- **控制台面板**：选择有权限的实例后，未绑定显示内置 Paper 面板；绑定向导先做版本预检（不兼容禁止绑定、未知需确认），逐项勾选命令/动作授权；绑定后实时回放日志并轮询快照，支持解绑、重置、标记 stale、查看日志证据。渲染 SDK 1–3 快照的全部控件（section/row/expander/tabs/tab/text/status/badge/metric/progress/list/field/toggle/select/option/button/divider/image/video）。
+- **命令与动作**：命令分两步（准备得到精确命令 → 用户确认 → 发送），后端重新用原生 `command` 校验 grants/参数/revision 并要求结果与确认字符串全等后再 `SendCommand`；`host-task` 走管理员启用的 Worker 任务；`file` 动作在实例目录沙箱内实现 list/read/write/upload/download/rename/delete/mkdir，逐次用原生 `prepareAction` 校验授权并回调 Lua `action` 事件。
+- **媒体**：图片/视频经带降权凭据的 `/media/{digest}/{assetId}` 提供（`AllowTokenScope(Media, Download)`）；前端使用节点上下文 `resourceUrl` 或降权 token，不把主凭据放 URL。
+- **安全边界**：新接口位于 `/api/plugin/mslx-plugin-rolithax/schema/web`，实例接口逐次校验 `server:{id}` 资源权限，绑定按 `userId+instanceId` 隔离；插件库/源/安装变更 admin-only；文件路径防穿越/符号链接；日志只交给原生引擎，不作为 HTML。
+
+### 原生运行时与平台边界
+
+- 插件 DLL 内嵌 **Windows x64** 原生运行时 `SchemaAssets/win-x64/rolithax_schema.dll`（来自 Rolithax Launcher `native/schema`，SHA-256 `d7c54260…2da219e4`）；首次需要时提取到插件数据目录并校验 SHA-256 后加载。该原生库仅加载系统依赖（KERNEL32），不执行未声明的插件包文件；插件定义/规则仍由同一引擎校验后运行。
+- **Linux/macOS**：可将与当前 Rolithax Schema 0.1.0 协议匹配的 `librolithax_schema.so`（macOS 为 `.dylib`）放到插件数据目录的 `schema/`、`schema/runtime/` 或插件目录下（Windows 也支持在 `schema/runtime/`、`schema/` 或插件目录放置同名 DLL 覆盖内嵌版本）；缺失时 `/capabilities.schemaRuntime=false`，面板页显示可读降级，浏览插件源/目录、查看已安装、卸载与媒体仍可用；**安装/导入/绑定面板/命令与动作需要原生引擎**，会返回 501 可读说明。
+- 原生引擎不可用时，运行时相关接口返回 501 与中文说明；不会用简化解析器冒充完整引擎。
+- 测试：`SchemaWebPureTests`/`SchemaWebNativeTests`/`SchemaWebHttpTests` 覆盖库/源验证、原生会话、绑定/命令/文件沙箱/媒体/鉴权等；Linux CI 上依赖原生 DLL 的测试会按能力跳过，Windows 本地全量通过（298 项含既有测试）。
+
+```powershell
+# 全量回归（Windows 含原生集成）
+dotnet test ./Rolithax.Plugin.DaemonExtensions.Tests -c Release -p:MSLX_SDK_DIR=<MSLX.SDK 目录>
+# 前端
+cd Frontend; pnpm typecheck; pnpm test; pnpm build
+# 插件合规审计（在仓库根运行）
+npx @mslteam/mslx-plugin-dev-skill audit
+```
+
 ## 回归测试
 
 ```powershell
 dotnet test ./Rolithax.Plugin.DaemonExtensions.Tests -p:MSLX_SDK_DIR=<MSLX.SDK 目录>
 ```
 
-测试用内存实现替身替换 Daemon 的用户与插件配置，覆盖并发更新、派生凭据、设备替换、期限与卸载、签发者失效、安装限额，以及 CurseForge 元数据/依赖/摘要/文件名校验、镜像候选顺序与主机白名单、Modrinth 官方元数据失败→MCIM v2 镜像回退、Modrinth 文件及整合包 manifest 候选回退。
+测试用内存实现替身替换 Daemon 的用户与插件配置，覆盖并发更新、派生凭据、设备替换、期限与卸载、签发者失效、安装限额，自定义链接名称（出码清洗/兼容回退/码点截断、兑换优先级、列表字段、管理员重命名校验/同步/错误语义/HTTP 鉴权），以及 CurseForge 元数据/依赖/摘要/文件名校验、镜像候选顺序与主机白名单、Modrinth 官方元数据失败→MCIM v2 镜像回退、Modrinth 文件及整合包 manifest 候选回退。

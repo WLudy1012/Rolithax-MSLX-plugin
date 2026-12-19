@@ -34,6 +34,9 @@ public sealed class PairingService
     private const long NewDeviceUserGraceSeconds = 300;
     private static readonly Regex PairedUsernamePattern = new("^pair_d[0-9a-z]{10}$", RegexOptions.Compiled);
     private const string PairedNamePrefix = "配对设备 ";
+    /// <summary>自定义链接名称的最大字符数（按 Unicode 码点计数，中文与 emoji 均算 1 个字符）。</summary>
+    public const int MaxLinkNameLength = 48;
+    private const string DefaultDeviceName = "未命名设备";
     private const int DefaultDeviceTtlDays = 30;
     private const int MaxDeviceTtlDays = 365;
     private const string CrockfordAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -64,6 +67,8 @@ public sealed class PairingService
         public List<string> Resources = new();
         public int DeviceTtlDays = DefaultDeviceTtlDays;
         public string CreatedBy = string.Empty;
+        /// <summary>出码时指定的自定义链接名称；为空表示兑换时回退扫码设备上报的设备名。</summary>
+        public string? LinkName;
     }
 
     private sealed class IpState
@@ -272,6 +277,7 @@ public sealed class PairingService
         }
         var expiresAt = now + CodeTtlSeconds;
         var code = GenerateCode();
+        var linkName = ResolveCreateLinkName(request);
 
         _codes[code] = new PairingCodeEntry
         {
@@ -281,6 +287,7 @@ public sealed class PairingService
             Resources = resources,
             DeviceTtlDays = ttlDays,
             CreatedBy = createdBy,
+            LinkName = linkName,
         };
 
         var payload = new PairingPayload
@@ -292,7 +299,7 @@ public sealed class PairingService
         payload.Signature = Sign(payload.Url, payload.Code, payload.ExpiresAt);
         var text = PayloadPrefix + Base64Url(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload, JsonOptions)));
 
-        Log.Info($"[Pairing] 已生成配对码（scope={scope}, 有效期 {CodeTtlSeconds}s, 操作者 {createdBy}）");
+        Log.Info($"[Pairing] 已生成配对码（scope={scope}, 有效期 {CodeTtlSeconds}s, 操作者 {createdBy}{(linkName is null ? string.Empty : $", 链接名称 {linkName}")}）");
         return (200, "配对码已生成", new
         {
             code,
@@ -300,6 +307,7 @@ public sealed class PairingService
             expiresInSeconds = CodeTtlSeconds,
             scope,
             deviceTtlDays = ttlDays,
+            linkName,
             payload = text,
             url,
         });
@@ -315,7 +323,7 @@ public sealed class PairingService
             return (429, $"尝试过于频繁或已临时锁定，请 {Math.Max(1, retrySeconds / 60)} 分钟后再试", null);
         }
 
-        var deviceName = Sanitize(request.DeviceName, 64, "未命名设备");
+        var deviceName = Sanitize(request.DeviceName, 64, DefaultDeviceName);
         var fingerprint = Sanitize(request.DeviceFingerprint, 128, string.Empty);
 
         // 1) 解析载荷
@@ -376,6 +384,9 @@ public sealed class PairingService
                 return (410, "配对码不存在或已被使用", null);
             }
 
+            // 链接名称优先使用出码时的自定义名称，否则回退扫码设备上报的设备名。
+            var linkName = ResolveRedeemLinkName(currentEntry.LinkName, deviceName);
+
             // 签发者在出码之后可能已被删除、降权，或其自身的设备授权已被撤销/到期：此时配对码一并作废。
             var issuer = Users.GetUserById(entry.CreatedBy);
             if (issuer == null)
@@ -403,7 +414,7 @@ public sealed class PairingService
             var user = new UserInfo
             {
                 Username = username,
-                Name = PairedNamePrefix + deviceName,
+                Name = PairedNamePrefix + linkName,
                 PasswordHash = Base64Url(RandomNumberGenerator.GetBytes(32)),
                 Role = role,
                 ApiKey = apiKey,
@@ -413,7 +424,8 @@ public sealed class PairingService
             var record = new DeviceRecord
             {
                 DeviceId = deviceId,
-                Name = deviceName,
+                Name = linkName,
+                DeviceName = deviceName,
                 Fingerprint = fingerprint,
                 UserId = user.Id,
                 Username = username,
@@ -491,7 +503,7 @@ public sealed class PairingService
             }
 
             ClearFailures(clientIp);
-            Log.Info($"[Pairing] 设备配对成功：{deviceName}（{deviceId}, role={role}, 过期 {Iso(record.ExpiresAt)}）");
+            Log.Info($"[Pairing] 设备配对成功：{linkName}（{deviceId}, 设备名 {deviceName}, role={role}, 过期 {Iso(record.ExpiresAt)}）");
 
             return (200, "配对成功", new
             {
@@ -499,6 +511,7 @@ public sealed class PairingService
                 apiKey,
                 deviceId,
                 userId = user.Id,
+                linkName,
                 role,
                 resources,
                 expiresAt = Iso(record.ExpiresAt),
@@ -551,11 +564,12 @@ public sealed class PairingService
         var list = snapshot
             .Select(d => new
             {
-                d.DeviceId,
-                d.Name,
+                deviceId = d.DeviceId,
+                // 字段名保持 name 兼容旧客户端；值自本版本起为链接名称（DeviceRecord.Name）。
+                name = string.IsNullOrWhiteSpace(d.Name) ? DefaultDeviceName : d.Name,
                 fingerprintPrefix = d.Fingerprint.Length > 12 ? d.Fingerprint[..12] + "…" : d.Fingerprint,
-                d.Role,
-                d.Resources,
+                role = d.Role,
+                resources = d.Resources,
                 apiKeyPrefix = d.ApiKeyPrefix + "…",
                 createdAt = Iso(d.CreatedAt),
                 expiresAt = Iso(d.ExpiresAt),
@@ -593,6 +607,105 @@ public sealed class PairingService
                 Log.Info($"[Pairing] 已撤销配对设备：{target.Name}（{target.DeviceId}）");
             }
             return (200, "已撤销", null);
+        }
+    }
+
+    /// <summary>
+    /// 管理员重命名设备链接名称：校验并规范化后同步更新设备记录与配对用户显示名（保留「配对设备 」前缀）。
+    /// 设备不存在返回 404；已撤销、已过期或对应用户不存在返回 409；两处同步失败返回 500 并尽量回滚。
+    /// </summary>
+    public (int Code, string Message, object? Data) RenameDevice(string deviceId, string? linkName, string? actorId = null)
+    {
+        var cleaned = CleanLinkName(linkName);
+        if (cleaned.Length == 0)
+        {
+            return (400, "链接名称不能为空", null);
+        }
+        if (RuneCount(cleaned) > MaxLinkNameLength)
+        {
+            return (400, $"链接名称不能超过 {MaxLinkNameLength} 个字符", null);
+        }
+
+        lock (StoreLock)
+        {
+            var devices = ReadDevices();
+            var now = Now();
+            if (ReconcileLocked(devices, now)) WriteDevices(devices);
+
+            var target = devices.FirstOrDefault(d => d.DeviceId == deviceId);
+            if (target == null)
+            {
+                return (404, "未找到该设备记录", null);
+            }
+            if (target.Revoked)
+            {
+                return (409, target.RevokeReason == "expired" ? "设备授权已过期，无法重命名" : "设备已撤销或已失效，无法重命名", null);
+            }
+            if (target.ExpiresAt <= now)
+            {
+                return (409, "设备授权已过期，无法重命名", null);
+            }
+
+            var user = Users.GetUserById(target.UserId);
+            if (user == null)
+            {
+                return (409, "设备对应的配对用户不存在，无法重命名", null);
+            }
+
+            var oldName = target.Name;
+            var previousUserName = user.Name;
+            var expectedUserName = PairedNamePrefix + cleaned;
+            user.Name = expectedUserName;
+            bool userUpdated;
+            try
+            {
+                userUpdated = Users.UpdateUser(user);
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"[Pairing] 重命名设备时更新配对用户失败：{target.DeviceId}：{ex.Message}", ex);
+                return (500, "重命名失败：无法更新配对用户，请重试", null);
+            }
+            if (!userUpdated || !string.Equals(Users.GetUserById(target.UserId)?.Name, expectedUserName, StringComparison.Ordinal))
+            {
+                Log.Error($"[Pairing] 重命名设备时配对用户显示名未生效：{target.DeviceId}");
+                return (500, "重命名失败：无法更新配对用户，请重试", null);
+            }
+
+            // 旧记录没有单独保存设备名：首次重命名前把原 Name（旧版本里即设备名）留作审计。
+            if (string.IsNullOrWhiteSpace(target.DeviceName) && !string.IsNullOrWhiteSpace(oldName))
+            {
+                target.DeviceName = oldName;
+            }
+            target.Name = cleaned;
+            try
+            {
+                WriteDevices(devices);
+            }
+            catch (Exception ex)
+            {
+                // 设备记录未能保存时回滚已更新的用户显示名，避免列表与 Daemon 用户两处名称不一致。
+                try
+                {
+                    var rollback = Users.GetUserById(target.UserId);
+                    if (rollback != null)
+                    {
+                        rollback.Name = previousUserName;
+                        Users.UpdateUser(rollback);
+                    }
+                }
+                catch (Exception rollbackEx)
+                {
+                    Log.Error($"[Pairing] 重命名失败后回滚用户显示名异常：{target.DeviceId}：{rollbackEx.Message}", rollbackEx);
+                }
+                Log.Error($"[Pairing] 保存重命名设备记录失败：{target.DeviceId}：{ex.Message}", ex);
+                return (500, "重命名失败：无法保存设备记录，请重试", null);
+            }
+
+            // 审计：记录设备 ID、原链接名、新链接名与操作者；不记录任何凭据。
+            var actor = string.IsNullOrWhiteSpace(actorId) ? "未知操作者" : actorId;
+            Log.Info($"[Pairing] 已重命名配对设备：{oldName} -> {cleaned}（{target.DeviceId}，操作者 {actor}）");
+            return (200, "链接名称已更新", new { deviceId = target.DeviceId, linkName = cleaned });
         }
     }
 
@@ -1031,6 +1144,71 @@ public sealed class PairingService
                (parsed.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
                 parsed.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) &&
                !string.IsNullOrWhiteSpace(parsed.Host);
+    }
+
+    /// <summary>
+    /// 清洗链接名称：去除首尾空白、把连续空白/控制字符折叠为一个空格，不截断。
+    /// 出码、兑换回退与管理员重命名共用同一口径。
+    /// </summary>
+    internal static string CleanLinkName(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        var sb = new StringBuilder(value.Length);
+        var pendingSpace = false;
+        foreach (var ch in value)
+        {
+            if (char.IsControl(ch) || char.IsWhiteSpace(ch))
+            {
+                if (sb.Length > 0) pendingSpace = true;
+                continue;
+            }
+            if (pendingSpace)
+            {
+                sb.Append(' ');
+                pendingSpace = false;
+            }
+            sb.Append(ch);
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>出码时的链接名称：LinkName 优先，留空或清洗后为空时兼容旧 DeviceNameHint；超长按码点截断。</summary>
+    internal static string? ResolveCreateLinkName(CreateCodeRequest request)
+    {
+        var cleaned = CleanLinkName(request.LinkName);
+        if (cleaned.Length == 0) cleaned = CleanLinkName(request.DeviceNameHint);
+        if (cleaned.Length == 0) return null;
+        return TruncateRunes(cleaned, MaxLinkNameLength);
+    }
+
+    /// <summary>兑换时的链接名称：配对码自定义名称优先，否则回退请求中的设备名（已清洗）。</summary>
+    internal static string ResolveRedeemLinkName(string? entryLinkName, string fallbackDeviceName)
+    {
+        var custom = CleanLinkName(entryLinkName);
+        return custom.Length > 0 ? TruncateRunes(custom, MaxLinkNameLength) : fallbackDeviceName;
+    }
+
+    /// <summary>按 Unicode 码点计数（中文与 emoji 均算 1 个字符），与前端校验口径一致。</summary>
+    internal static int RuneCount(string text)
+    {
+        var count = 0;
+        foreach (var _ in text.EnumerateRunes()) count++;
+        return count;
+    }
+
+    private static string TruncateRunes(string text, int maxRunes)
+    {
+        // UTF-16 长度不小于码点数，短文本可走快速路径。
+        if (text.Length <= maxRunes) return text;
+        var sb = new StringBuilder(Math.Min(text.Length, maxRunes * 2));
+        var count = 0;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (count >= maxRunes) break;
+            sb.Append(rune.ToString());
+            count++;
+        }
+        return sb.ToString();
     }
 
     private static string Sanitize(string? value, int maxLength, string fallback)
