@@ -20,6 +20,8 @@ let seq = 0;
 async function resolve() {
   const token = ++seq;
   url.value = '';
+  loading.value = false;
+  playRequested.value = false;
   unavailable.value = false;
   playbackFailed.value = false;
   if (!mediaPath.value) {
@@ -58,17 +60,17 @@ function onMediaError() {
 <template>
   <figure class="schema-asset">
     <template v-if="!isVideo">
-      <div v-if="url && !unavailable" class="schema-asset-frame">
+      <div v-if="url && !unavailable" class="design-card schema-asset-frame">
         <img :src="url" :alt="node.label" class="schema-asset-image" loading="lazy" decoding="async" @error="onMediaError" />
       </div>
-      <div v-else class="schema-asset-placeholder">
+      <div v-else class="design-card schema-asset-placeholder">
         <ImageIcon />
         <span>{{ loading ? '正在加载图片…' : `${node.label} · 资源不可用` }}</span>
       </div>
     </template>
 
     <template v-else>
-      <div v-if="!playRequested" class="schema-asset-placeholder schema-asset-placeholder--stack">
+      <div v-if="!playRequested" class="design-card schema-asset-placeholder schema-asset-placeholder--stack">
         <VideoIcon />
         <span>{{ loading ? '正在准备视频…' : unavailable ? `${node.label} · 资源不可用` : node.label }}</span>
         <t-button v-if="url && !unavailable" size="small" variant="outline" :disabled="loading" @click="startVideo">
@@ -76,7 +78,7 @@ function onMediaError() {
           播放视频
         </t-button>
       </div>
-      <div v-else class="schema-asset-frame schema-asset-frame--video">
+      <div v-else class="design-card schema-asset-frame schema-asset-frame--video">
         <video
           class="schema-asset-video"
           :src="url"
@@ -114,7 +116,6 @@ function onMediaError() {
   overflow: hidden;
   border: 1px solid var(--td-component-border);
   border-radius: 12px;
-  background: var(--td-bg-color-secondarycontainer);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -163,7 +164,7 @@ function onMediaError() {
   padding: 14px 12px;
   border: 1px dashed var(--td-component-border);
   border-radius: 12px;
-  background: var(--td-bg-color-secondarycontainer);
+  overflow-wrap: anywhere;
   color: var(--td-text-color-secondary);
   font-size: 13px;
   line-height: 1.5;

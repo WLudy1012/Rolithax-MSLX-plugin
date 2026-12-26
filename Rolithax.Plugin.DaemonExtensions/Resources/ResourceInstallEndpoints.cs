@@ -122,7 +122,7 @@ public sealed class ResourceInstallService
     {
         var stage = Path.Combine(job.Root, $".rolithax-install-{job.Id}");
         var pending = new List<PendingFile>();
-        var committed = new List<(string Target, string? Backup)>();
+        var committed = new List<FileChange>();
         var versions = new Dictionary<string, JsonDocument>(StringComparer.OrdinalIgnoreCase);
         var projects = new Dictionary<string, JsonDocument>(StringComparer.OrdinalIgnoreCase);
         var curseForgeFiles = new Dictionary<string, CurseForgeFileInfo>(StringComparer.Ordinal);
@@ -284,7 +284,7 @@ public sealed class ResourceInstallService
             }
 
             EnsureNoDuplicateTargets(pending);
-            Commit(job, stage, pending, committed);
+            Commit(job.Root, stage, pending, committed, job.Token);
             job.Finish("completed", "资源已直接安装到 Daemon 实例", committed.Select(row => Path.GetRelativePath(job.Root, row.Target)).ToList());
         }
         catch (OperationCanceledException)
@@ -338,6 +338,7 @@ public sealed class ResourceInstallService
         manifestBuffer.Position = 0;
         using var manifest = await JsonDocument.ParseAsync(manifestBuffer, cancellationToken: token);
         var root = manifest.RootElement;
+        var contents = Directory.CreateDirectory(Path.Combine(stage, $"contents-{Guid.NewGuid():N}")).FullName;
         var fileIndex = 0;
         foreach (var item in root.GetProperty("files").EnumerateArray())
         {
@@ -359,7 +360,7 @@ public sealed class ResourceInstallService
             var candidates = ResourceMirrors.ModrinthManifestDownloadCandidates(downloads);
             if (!item.TryGetProperty("hashes", out var hashes)) throw new InvalidDataException("整合包文件缺少可信摘要");
             var relative = SafeRelative(item.GetProperty("path").GetString() ?? string.Empty);
-            var staged = Path.Combine(stage, $"file-{fileIndex++}.bin");
+            var staged = Path.Combine(contents, $"file-{fileIndex++}.bin");
             budget.AddFile();
             // 按声明大小提前拒绝；实际下载字节仍会在 download 内逐块计入总量。
             budget.EnsureFits(Math.Max(0, size));
@@ -367,19 +368,29 @@ public sealed class ResourceInstallService
             pending.Add(new PendingFile(staged, relative));
         }
 
-        var serverOverrides = zip.Entries.Where(entry => entry.FullName.StartsWith("server-overrides/", StringComparison.Ordinal)).ToList();
-        var overridePrefix = serverOverrides.Count > 0 ? "server-overrides/" : "overrides/";
-        foreach (var entry in zip.Entries.Where(entry => entry.FullName.StartsWith(overridePrefix, StringComparison.Ordinal) && !entry.FullName.EndsWith('/')))
+        var overrides = new Dictionary<string, (string Relative, ZipArchiveEntry Entry)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var prefix in new[] { "overrides/", "server-overrides/" })
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in zip.Entries)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!entry.FullName.StartsWith(prefix, StringComparison.Ordinal) || entry.FullName.EndsWith('/')) continue;
+                var relative = SafeRelative(entry.FullName[prefix.Length..]);
+                if (!seen.Add(relative)) throw new InvalidDataException($"整合包中有重复的配置文件：{relative}");
+                overrides[relative] = (relative, entry);
+            }
+        }
+        foreach (var (relative, entry) in overrides.Values)
         {
             token.ThrowIfCancellationRequested();
-            var relative = SafeRelative(entry.FullName[overridePrefix.Length..]);
-            var staged = Path.Combine(stage, $"override-{fileIndex++}.bin");
+            var staged = Path.Combine(contents, $"override-{fileIndex++}.bin");
             budget.AddFile();
             budget.EnsureFits(entry.Length);
             await using (var input = entry.Open())
             await using (var output = new FileStream(staged, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
                 await CopyLimitedAsync(input, output, InstallBudget.SingleFileLimit, budget, token);
-            pending.Add(new PendingFile(staged, relative));
+            pending.Add(new PendingFile(staged, relative, PreserveExisting: true));
         }
     }
 
@@ -785,54 +796,51 @@ public sealed class ResourceInstallService
         if (duplicate != null) throw new InvalidDataException($"多个资源将写入同一文件：{duplicate.Key}");
     }
 
-    private static void Commit(InstallJob job, string stage, List<PendingFile> files, List<(string Target, string? Backup)> committed)
+    internal static void Commit(string root, string stage, List<PendingFile> files, List<FileChange> committed, CancellationToken token)
     {
-        var rootPath = Path.GetFullPath(job.Root);
+        var rootPath = Path.GetFullPath(root);
         if ((File.GetAttributes(rootPath) & FileAttributes.ReparsePoint) != 0)
             throw new InvalidDataException("实例目录不能是符号链接");
-        var index = 0;
         foreach (var file in files)
         {
-            job.Token.ThrowIfCancellationRequested();
-            var target = Path.GetFullPath(Path.Combine(job.Root, SafeRelative(file.RelativeTarget)));
+            token.ThrowIfCancellationRequested();
+            var target = Path.GetFullPath(Path.Combine(rootPath, SafeRelative(file.RelativeTarget)));
             var relative = Path.GetRelativePath(rootPath, target);
             if (Path.IsPathRooted(relative) || relative == ".." || relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
                 throw new InvalidDataException("安装目标越过实例目录");
+            if (target.StartsWith(Path.GetFullPath(stage) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("不能写入安装临时目录");
             EnsureNoReparsePoints(rootPath, relative);
+            if (Directory.Exists(target)) throw new InvalidDataException($"目标是目录：{relative}");
+            if (file.PreserveExisting && File.Exists(target)) continue;
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            string? backup = null;
-            if (File.Exists(target))
-            {
-                backup = Path.Combine(stage, $"backup-{index}");
-                File.Move(target, backup);
-            }
-            try
-            {
-                File.Move(file.StagedPath, target);
-                committed.Add((target, backup));
-                index++;
-            }
-            catch
-            {
-                if (backup != null && File.Exists(backup)) File.Move(backup, target);
-                throw;
-            }
+            var backup = File.Exists(target) ? Path.Combine(stage, $"backup-{committed.Count}") : null;
+            if (backup != null) File.Move(target, backup);
+            var change = new FileChange(target, backup);
+            committed.Add(change);
+            File.Move(file.StagedPath, target);
+            change.Installed = true;
         }
     }
 
-    private static bool Rollback(List<(string Target, string? Backup)> committed)
+    internal static bool Rollback(List<FileChange> committed)
     {
         var restored = true;
-        foreach (var (target, backup) in committed.AsEnumerable().Reverse())
+        foreach (var change in committed.AsEnumerable().Reverse())
         {
             try
             {
-                if (File.Exists(target)) File.Delete(target);
-                if (backup != null && File.Exists(backup)) File.Move(backup, target);
+                if (change.Installed) File.Delete(change.Target);
+                if (change.Backup != null) File.Move(change.Backup, change.Target);
             }
             catch { restored = false; }
         }
         return restored;
+    }
+
+    internal sealed record FileChange(string Target, string? Backup)
+    {
+        public bool Installed { get; set; }
     }
 
     private static void EnsureNoReparsePoints(string root, string relative)
@@ -877,7 +885,7 @@ public sealed class ResourceInstallService
         }
     }
 
-    internal sealed record PendingFile(string StagedPath, string RelativeTarget);
+    internal sealed record PendingFile(string StagedPath, string RelativeTarget, bool PreserveExisting = false);
 
     private sealed class InstallJob(string id, string userId, string root, InstanceLayout layout) : IDisposable
     {

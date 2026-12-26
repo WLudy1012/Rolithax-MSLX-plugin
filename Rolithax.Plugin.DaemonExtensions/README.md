@@ -99,7 +99,7 @@
 | GET | `/install/{id}` | 查询任务进度与安装文件清单 |
 | POST | `/install/{id}/cancel` | 请求取消尚未结束的任务 |
 
-支持 `mod`、`plugin`、`datapack`、`modpack` 四种类型（CurseForge 仅支持 `mod`）。整合包只安装服务端可用文件以及 `server-overrides/`（没有时使用 `overrides/`）；拒绝超出大小上限、没有可信摘要、穿越实例目录或经过符号链接的安装目标。数据包世界名读取实例 `server.properties` 的 `level-name`：忽略注释、键值两侧空白，兼容 `=` 与 `:` 分隔符；值为空或缺失时回退实例目录 `instance.json` 的 `levelName`，最后回退 `world`。
+支持 `mod`、`plugin`、`datapack`、`modpack` 四种类型（CurseForge 仅支持 `mod`）。整合包只安装服务端可用的文件。按 [Modrinth 格式说明](https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack) 先合并 `overrides/`，再用 `server-overrides/` 替换包内同名文件。实例中已有的配置会保留。安装时会拒绝超出大小上限、缺少可信摘要、越过实例目录或经过符号链接的目标。数据包世界名读取实例 `server.properties` 的 `level-name`：忽略注释、键值两侧空白，兼容 `=` 与 `:` 分隔符；值为空或缺失时回退实例目录 `instance.json` 的 `levelName`，最后回退 `world`。
 
 ### 来源与元数据校验
 
@@ -164,7 +164,7 @@
 - 插件 DLL 内嵌 **Windows x64** 原生运行时 `SchemaAssets/win-x64/rolithax_schema.dll`（来自 Rolithax Launcher `native/schema`，SHA-256 `d7c54260…2da219e4`）；首次需要时提取到插件数据目录并校验 SHA-256 后加载。该原生库仅加载系统依赖（KERNEL32），不执行未声明的插件包文件；插件定义/规则仍由同一引擎校验后运行。
 - **Linux/macOS**：可将与当前 Rolithax Schema 0.1.0 协议匹配的 `librolithax_schema.so`（macOS 为 `.dylib`）放到插件数据目录的 `schema/`、`schema/runtime/` 或插件目录下（Windows 也支持在 `schema/runtime/`、`schema/` 或插件目录放置同名 DLL 覆盖内嵌版本）；缺失时 `/capabilities.schemaRuntime=false`，面板页显示可读降级，浏览插件源/目录、查看已安装、卸载与媒体仍可用；**安装/导入/绑定面板/命令与动作需要原生引擎**，会返回 501 可读说明。
 - 原生引擎不可用时，运行时相关接口返回 501 与中文说明；不会用简化解析器冒充完整引擎。
-- 测试：`SchemaWebPureTests`/`SchemaWebNativeTests`/`SchemaWebHttpTests` 覆盖库/源验证、原生会话、绑定/命令/文件沙箱/媒体/鉴权等；Linux CI 上依赖原生 DLL 的测试会按能力跳过，Windows 本地全量通过（298 项含既有测试）。
+- 测试：`SchemaWebPureTests`/`SchemaWebNativeTests`/`SchemaWebHttpTests` 覆盖库/源验证、原生会话、绑定/命令/文件沙箱/媒体/鉴权等；Linux CI 上依赖原生 DLL 的测试会按能力跳过，运行完整套件时需提供匹配的原生引擎。
 
 ```powershell
 # 全量回归（Windows 含原生集成）

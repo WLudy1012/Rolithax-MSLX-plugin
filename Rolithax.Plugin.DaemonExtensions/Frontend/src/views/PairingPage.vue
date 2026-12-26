@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { QrcodeIcon, UsergroupIcon } from 'tdesign-icons-vue-next';
+import { AppIcon, QrcodeIcon, UsergroupIcon } from 'tdesign-icons-vue-next';
 
 import { getFeatures } from '../api/features';
 import { getPairingConfig } from '../api/pairing';
@@ -11,6 +11,7 @@ import FeatureSettings from './components/FeatureSettings.vue';
 import WorkerPanel from './components/WorkerPanel.vue';
 
 const activeTab = ref('generate');
+const iconUnavailable = ref(false);
 const config = ref<PairingConfigModel | null>(null);
 const loading = ref(true);
 const loadError = ref('');
@@ -59,7 +60,9 @@ onMounted(loadCenter);
     <div class="design-card relative flex flex-col rounded-2xl border border-[var(--td-component-border)] shadow-sm p-5 sm:p-6 gap-5">
       <div class="rolithax-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-          <img src="https://cdnjson.com/images/2026/10/10/ic_launcher_foreground.png" alt="Rolithax" class="w-10 h-10 object-contain" />
+          <img v-if="!iconUnavailable" src="https://cdnjson.com/images/2026/10/10/ic_launcher_foreground.png"
+            alt="" width="40" height="40" class="w-10 h-10 object-contain" referrerpolicy="no-referrer" @error="iconUnavailable = true" />
+          <app-icon v-else size="32px" aria-hidden="true" />
           <div>
             <h2 class="rolithax-title text-lg font-bold m-0">Rolithax 中心</h2>
             <p class="rolithax-muted text-sm mt-1 mb-0">连接设备并管理远端扩展能力</p>

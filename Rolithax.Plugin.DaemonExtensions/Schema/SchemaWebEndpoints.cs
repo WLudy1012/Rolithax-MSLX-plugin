@@ -265,23 +265,34 @@ internal static class SchemaWebEndpoints
         if (sizeFeature is { IsReadOnly: false })
             sizeFeature.MaxRequestBodySize = SchemaPackageReader.BundleLimit + 2L * 1024 * 1024;
 
-        var directory = Path.Combine(runtime.StorageRoot, "imports");
+        var directory = SchemaFileSandbox.Resolve(runtime.StorageRoot, ["imports"], allowRoot: false);
         Directory.CreateDirectory(directory);
-        var temp = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".zip");
+        var temp = SchemaFileSandbox.Resolve(directory, [Guid.NewGuid().ToString("N") + ".zip"], allowRoot: false);
         var keep = false;
         try
         {
-            var reader = new MultipartReader(boundary, request.Body);
+            var reader = new MultipartReader(boundary, request.Body) { BodyLengthLimit = SchemaPackageReader.BundleLimit };
             var found = false;
             long total = 0;
+            long otherFields = 0;
+            var sections = 0;
             MultipartSection? section;
             while ((section = await reader.ReadNextSectionAsync(context.RequestAborted)) is not null)
             {
-                if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var disposition)) continue;
+                if (++sections > 32) throw new SchemaWebException(400, "表单字段过多。");
+                if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var disposition))
+                    throw new SchemaWebException(400, "导入表单字段无效。");
                 if (!disposition.DispositionType.Equals("form-data") ||
-                    !string.Equals(disposition.Name.Value, "file", StringComparison.Ordinal))
+                    !string.Equals(HeaderUtilities.RemoveQuotes(disposition.Name).Value, "file", StringComparison.Ordinal))
                 {
-                    await section.Body.CopyToAsync(Stream.Null, context.RequestAborted);
+                    var ignored = new byte[8192];
+                    int length;
+                    while ((length = await section.Body.ReadAsync(ignored, context.RequestAborted)) > 0)
+                    {
+                        otherFields += length;
+                        if (otherFields > 2L * 1024 * 1024)
+                            throw new SchemaWebException(413, "导入请求过大。");
+                    }
                     continue;
                 }
                 if (found) throw new SchemaWebException(400, "只允许一个 file 字段。");
@@ -295,7 +306,6 @@ internal static class SchemaWebEndpoints
                     await output.WriteAsync(buffer.AsMemory(0, read), context.RequestAborted);
                 }
                 found = true;
-                break;
             }
             if (!found) throw new SchemaWebException(400, "缺少 multipart 字段 file。");
             if (total == 0) throw new SchemaWebException(400, "导入文件为空。");

@@ -115,7 +115,7 @@ function onButtonClick() {
   <section
     v-if="node.kind === 'section'"
     class="schema-section"
-    :class="{ 'schema-section--top': depth === 0, 'schema-section--nested': depth > 0 }"
+    :class="{ 'design-card': depth === 0, 'schema-section--top': depth === 0, 'schema-section--nested': depth > 0 }"
   >
     <div class="schema-section-head">
       <span
@@ -345,7 +345,6 @@ function onButtonClick() {
   padding: 16px;
   border: 1px solid var(--td-component-border);
   border-radius: 16px;
-  background: var(--td-bg-color-secondarycontainer);
 }
 
 .schema-section--nested {

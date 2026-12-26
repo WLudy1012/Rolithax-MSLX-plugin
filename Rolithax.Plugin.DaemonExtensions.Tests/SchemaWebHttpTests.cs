@@ -159,6 +159,15 @@ public sealed class SchemaWebHttpTests : IDisposable
             Assert.Equal(400, missingFileBody.GetProperty("code").GetInt32());
             Assert.Contains("file", missingFileBody.GetProperty("message").GetString());
 
+            using var duplicate = new MultipartFormDataContent();
+            duplicate.Add(new ByteArrayContent([1]), "file", "one.zip");
+            duplicate.Add(new ByteArrayContent([2]), "file", "two.zip");
+            using var duplicateResponse = await client.PostAsync(Prefix + "/import", duplicate);
+            Assert.Equal(HttpStatusCode.BadRequest, duplicateResponse.StatusCode);
+            var duplicateBody = await ReadJsonAsync(duplicateResponse);
+            Assert.Contains("只允许一个", duplicateBody.GetProperty("message").GetString());
+            Assert.Empty(Directory.GetFiles(Path.Combine(_root.FullName, "basic", "imports")));
+
             // 媒体资源不存在（带降权凭据也走同一信封）。
             AddHeader(client, "X-Test-Scope", "media");
             var missingMedia = await client.GetAsync(Prefix + "/media/" + new string('a', 64) + "/logo");
@@ -208,7 +217,9 @@ public sealed class SchemaWebHttpTests : IDisposable
                 await using var file = File.OpenRead(zip);
                 var content = new StreamContent(file);
                 content.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
-                form.Add(content, "file", "alpha.zip");
+                content.Headers.ContentDisposition = ContentDispositionHeaderValue.Parse("form-data; name=\"file\"; filename=\"alpha.zip\"");
+                form.Add(content);
+                form.Add(new StringContent("test"), "description");
                 var response = await client.PostAsync(Prefix + "/import", form);
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
                 var body = await ReadJsonAsync(response);

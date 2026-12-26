@@ -88,7 +88,7 @@ public sealed class ResourceInstallManifestTests : IDisposable
         Assert.Equal("mods/a.jar".Replace('/', Path.DirectorySeparatorChar), only.RelativeTarget);
         Assert.Equal(data, await File.ReadAllBytesAsync(only.StagedPath, TestContext.Current.CancellationToken));
         Assert.Equal(data.Length, budget.Used);
-        Assert.Single(Directory.GetFiles(_stage));
+        Assert.Single(Directory.GetFiles(_stage, "*", SearchOption.AllDirectories));
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class ResourceInstallManifestTests : IDisposable
         Assert.Contains("已尝试 6 个来源", error.Message);
         Assert.Equal(6, calls);
         Assert.Equal(0, budget.Used);
-        Assert.Empty(Directory.GetFiles(_stage));
+        Assert.Empty(Directory.GetFiles(_stage, "*", SearchOption.AllDirectories));
     }
 
     [Fact]
@@ -142,6 +142,6 @@ public sealed class ResourceInstallManifestTests : IDisposable
         Assert.Contains("下载失败", error.Message);
         Assert.Contains("只允许安全的 HTTPS 下载地址", error.Message);
         Assert.Equal(new[] { "../evil.jar" }, calls);
-        Assert.Empty(Directory.GetFiles(_stage));
+        Assert.Empty(Directory.GetFiles(_stage, "*", SearchOption.AllDirectories));
     }
 }

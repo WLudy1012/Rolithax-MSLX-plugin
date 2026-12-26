@@ -51,6 +51,9 @@ jobs:
       - name: 前端类型检查
         working-directory: Rolithax.Plugin.DaemonExtensions/Frontend
         run: pnpm typecheck
+      - name: 运行前端测试
+        working-directory: Rolithax.Plugin.DaemonExtensions/Frontend
+        run: pnpm test
       - name: 构建前端资源
         working-directory: Rolithax.Plugin.DaemonExtensions/Frontend
         run: pnpm build

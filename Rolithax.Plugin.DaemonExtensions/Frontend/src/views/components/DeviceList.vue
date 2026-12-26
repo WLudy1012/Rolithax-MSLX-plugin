@@ -1,27 +1,34 @@
 <script setup lang="ts">
-import { computed, h, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { RefreshIcon } from 'tdesign-icons-vue-next';
-import { MessagePlugin, Tag } from 'tdesign-vue-next';
+import { MessagePlugin } from 'tdesign-vue-next';
 
+import DeviceActions from './DeviceActions.vue';
 import { getPairedDevices, renamePairDevice, revokePairDevice } from '../../api/pairing';
 import type { PairedDeviceModel } from '../../api/model/pairing';
 import { LINK_NAME_MAX_LENGTH, linkNameLength, normalizeLinkName } from '../../api/model/pairing';
 
 const loading = ref(false);
+const container = ref<HTMLElement>();
+const compact = ref(false);
+let observer: ResizeObserver | undefined;
+let revision = 0;
 const devices = ref<PairedDeviceModel[]>([]);
 
 async function getList() {
+  const current = ++revision;
   try {
     loading.value = true;
-    devices.value = (await getPairedDevices()) || [];
+    const next = await getPairedDevices();
+    if (current === revision) devices.value = next || [];
   } catch (e: any) {
-    MessagePlugin.error('获取设备列表失败: ' + (e?.message || e));
+    if (current === revision) MessagePlugin.error('获取设备列表失败，' + (e?.message || e));
   } finally {
-    loading.value = false;
+    if (current === revision) loading.value = false;
   }
 }
 
-const statusMeta: Record<string, { text: string; theme: string }> = {
+const statusMeta: Record<string, { text: string; theme: 'default' | 'success' | 'warning' | 'primary' }> = {
   active: { text: '生效中', theme: 'success' },
   expired: { text: '已过期', theme: 'warning' },
   revoked: { text: '已撤销', theme: 'default' },
@@ -31,13 +38,6 @@ const statusMeta: Record<string, { text: string; theme: string }> = {
   'user-removed': { text: '用户已被删除', theme: 'default' },
   'plugin-unloaded': { text: '插件已卸载', theme: 'default' },
 };
-
-const isLive = (status: string) => status === 'active' || status === 'expired';
-
-function renderStatus(status: string) {
-  const meta = statusMeta[status] || { text: status, theme: 'primary' };
-  return h(Tag, { size: 'small', theme: meta.theme as any, variant: 'light' }, () => meta.text);
-}
 
 const columns = [
   { colKey: 'name', title: '链接名称', ellipsis: true },
@@ -50,13 +50,14 @@ const columns = [
     width: 80,
     cell: (_h: any, { row }: any) => (row.role === 'admin' ? '全部' : `${(row.resources || []).length}`),
   },
-  { colKey: 'status', title: '状态', width: 100, cell: (_h: any, { row }: any) => renderStatus(row.status) },
+  { colKey: 'status', title: '状态', width: 120 },
   { colKey: 'expiresAt', title: '到期时间', width: 170 },
   { colKey: 'op', title: '操作', width: 150, fixed: 'right' as const },
 ];
 
 const revoking = ref('');
 async function handleRevoke(row: PairedDeviceModel) {
+  if (revoking.value || renaming.value) return;
   try {
     revoking.value = row.deviceId;
     await revokePairDevice(row.deviceId);
@@ -142,11 +143,23 @@ async function handleRenameSubmit() {
 }
 
 defineExpose({ getList });
-onMounted(getList);
+onMounted(() => {
+  if (container.value && typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(([entry]) => {
+      if (entry) compact.value = entry.contentRect.width < 800;
+    });
+    observer.observe(container.value);
+  }
+  getList();
+});
+onBeforeUnmount(() => {
+  revision++;
+  observer?.disconnect();
+});
 </script>
 
 <template>
-  <div class="design-card relative flex flex-col rounded-2xl border border-[var(--td-component-border)] shadow-sm p-5 sm:p-6 gap-5 min-w-0">
+  <div ref="container" class="design-card relative flex flex-col rounded-2xl border border-[var(--td-component-border)] shadow-sm p-5 sm:p-6 gap-5 min-w-0">
     <div class="flex items-center justify-between gap-4 flex-wrap">
       <div class="flex flex-col gap-2">
         <div class="flex items-center gap-3">
@@ -163,40 +176,46 @@ onMounted(getList);
       </t-button>
     </div>
 
-    <div class="overflow-x-auto w-full">
-    <t-table
-      row-key="deviceId"
-      :data="devices"
-      :columns="columns"
-      :loading="loading"
-      size="medium"
-      hover
-      empty="暂无已配对设备"
-    >
-      <template #op="{ row }">
-        <div class="flex items-center gap-1">
-          <t-button
-            size="small"
-            theme="primary"
-            variant="text"
-            :disabled="row.status !== 'active'"
-            @click="openRename(row)"
-          >
-            重命名
-          </t-button>
-          <t-popconfirm
-            :content="`确认撤销设备「${row.name}」？该操作不可恢复。`"
-            theme="danger"
-            placement="left"
-            @confirm="handleRevoke(row)"
-          >
-            <t-button size="small" theme="danger" variant="text" :loading="revoking === row.deviceId" :disabled="!isLive(row.status)">
-              撤销
-            </t-button>
-          </t-popconfirm>
-        </div>
-      </template>
-    </t-table>
+    <div v-if="compact" class="device-list" :aria-busy="loading">
+      <p v-if="!devices.length" class="rolithax-muted m-0" role="status">
+        {{ loading ? '正在读取设备…' : '暂无已配对设备' }}
+      </p>
+      <article v-for="row in devices" :key="row.deviceId" class="device-item">
+        <header>
+          <strong>{{ row.name }}</strong>
+          <t-tag variant="light" :theme="statusMeta[row.status]?.theme || 'primary'">
+            {{ statusMeta[row.status]?.text || row.status }}
+          </t-tag>
+        </header>
+        <dl>
+          <dt>访问权限</dt>
+          <dd>{{ row.role === 'admin' ? '完整 · 全部实例' : `受限 · ${row.resources?.length || 0} 个实例` }}</dd>
+          <dt>API Key 前缀</dt><dd><code>{{ row.apiKeyPrefix || '—' }}</code></dd>
+          <dt>设备指纹</dt><dd><code>{{ row.fingerprintPrefix || '—' }}</code></dd>
+          <dt>到期时间</dt><dd>{{ row.expiresAt || '—' }}</dd>
+        </dl>
+        <DeviceActions class="device-actions" compact :row="row" :revoking="revoking" @rename="openRename" @revoke="handleRevoke" />
+      </article>
+    </div>
+    <div v-else class="overflow-x-auto w-full">
+      <t-table
+        row-key="deviceId"
+        :data="devices"
+        :columns="columns"
+        :loading="loading"
+        size="medium"
+        hover
+        empty="暂无已配对设备"
+      >
+        <template #status="{ row }">
+          <t-tag size="small" variant="light" :theme="statusMeta[row.status]?.theme || 'primary'">
+            {{ statusMeta[row.status]?.text || row.status }}
+          </t-tag>
+        </template>
+        <template #op="{ row }">
+          <DeviceActions :row="row" :revoking="revoking" @rename="openRename" @revoke="handleRevoke" />
+        </template>
+      </t-table>
     </div>
 
     <t-dialog
@@ -243,6 +262,44 @@ onMounted(getList);
 
 <style scoped>
 @unocss;
+
+.device-item {
+  overflow-wrap: anywhere;
+  padding-top: 16px;
+  border-top: 1px solid var(--td-component-border);
+}
+
+.device-item + .device-item {
+  margin-top: 16px;
+}
+
+.device-item header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.device-item dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.device-item dt {
+  color: var(--td-text-color-secondary);
+}
+
+.device-item dd {
+  margin: 0;
+}
+
+.device-actions {
+  justify-content: flex-end;
+}
 
 .rolithax-error {
   color: var(--td-error-color);

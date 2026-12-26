@@ -243,7 +243,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="schema-wizard" aria-label="绑定 Schema 插件">
+  <section class="design-card schema-wizard" aria-label="绑定 Schema 插件">
     <div class="schema-wizard-head">
       <div class="min-w-0">
         <div class="schema-wizard-title-row">
@@ -511,7 +511,6 @@ onBeforeUnmount(() => {
   padding: 16px;
   border: 1px solid var(--td-component-border);
   border-radius: 16px;
-  background: var(--td-bg-color-secondarycontainer);
   min-width: 0;
 }
 

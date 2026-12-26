@@ -42,6 +42,7 @@ main:
             cd Rolithax.Plugin.DaemonExtensions/Frontend
             pnpm install --frozen-lockfile
             pnpm typecheck
+            pnpm test
             pnpm build
         - name: 构建插件并运行回归测试
           script: |

@@ -99,15 +99,66 @@ public sealed class ResourceInstallLimitTests : IDisposable
     }
 
     [Fact]
-    public async Task Server_overrides_replace_the_client_overrides()
+    public async Task Server_overrides_win_over_matching_common_defaults_only()
     {
-        var pack = BuildPack(Array.Empty<(string, string, int)>(), ("overrides/client.txt", 40), ("server-overrides/server.txt", 10));
+        var pack = BuildPack([], ("server-overrides/server.txt", 10), ("overrides/common.txt", 40),
+            ("overrides/server.txt", 90), ("client-overrides/client.txt", 50));
         var pending = new List<ResourceInstallService.PendingFile>();
+        var budget = new InstallBudget(100);
+        await Expand(pack, budget, new FakeDownloader(), pending);
+        Assert.Equal(50, budget.Used);
+        Assert.Equal(2, pending.Count);
+        Assert.All(pending, file => Assert.True(file.PreserveExisting));
+        Assert.Contains(pending, file => file.RelativeTarget == "common.txt");
+        var server = Assert.Single(pending, file => file.RelativeTarget == "server.txt");
+        Assert.Equal(10, new FileInfo(server.StagedPath).Length);
+    }
 
-        await Expand(pack, new InstallBudget(100), new FakeDownloader(), pending);
+    [Fact]
+    public async Task Multiple_packs_do_not_share_the_same_staged_filenames()
+    {
+        var pending = new List<ResourceInstallService.PendingFile>();
+        var budget = new InstallBudget(100);
+        await Expand(BuildPack([], ("overrides/a.txt", 20)), budget, new FakeDownloader(), pending);
+        await Expand(BuildPack([], ("overrides/b.txt", 30)), budget, new FakeDownloader(), pending);
+        Assert.NotEqual(pending[0].StagedPath, pending[1].StagedPath);
+        Assert.Equal(20, new FileInfo(pending[0].StagedPath).Length);
+        Assert.Equal(30, new FileInfo(pending[1].StagedPath).Length);
+    }
 
-        var only = Assert.Single(pending);
-        Assert.Equal("server.txt", only.RelativeTarget);
+    [Fact]
+    public void Failed_commit_restores_original_and_preserves_user_config()
+    {
+        var existing = Path.Combine(_dir, "config.txt");
+        var original = Path.Combine(_dir, "old.jar");
+        File.WriteAllText(existing, "custom");
+        File.WriteAllText(original, "original");
+        var staged = Path.Combine(_stage, "new");
+        File.WriteAllText(staged, "new");
+        var pending = new List<ResourceInstallService.PendingFile>
+        {
+            new(staged, "config.txt", true),
+            new(staged, "new.jar"),
+            new(Path.Combine(_stage, "missing"), "old.jar")
+        };
+        var changes = new List<ResourceInstallService.FileChange>();
+        Assert.Throws<FileNotFoundException>(() => ResourceInstallService.Commit(_dir, _stage, pending, changes, CancellationToken.None));
+        Assert.True(ResourceInstallService.Rollback(changes));
+        Assert.Equal("custom", File.ReadAllText(existing));
+        Assert.Equal("original", File.ReadAllText(original));
+        Assert.False(File.Exists(Path.Combine(_dir, "new.jar")));
+    }
+
+    [Fact]
+    public void Incomplete_restore_keeps_backup_and_does_not_delete_external_replacement()
+    {
+        var target = Path.Combine(_dir, "core.jar");
+        var backup = Path.Combine(_stage, "backup-0");
+        File.WriteAllText(target, "external");
+        File.WriteAllText(backup, "old");
+        Assert.False(ResourceInstallService.Rollback([new(target, backup)]));
+        Assert.Equal("external", File.ReadAllText(target));
+        Assert.Equal("old", File.ReadAllText(backup));
     }
 
     [Fact]
@@ -117,7 +168,7 @@ public sealed class ResourceInstallLimitTests : IDisposable
 
         await Assert.ThrowsAsync<InvalidDataException>(() => Expand(pack, new InstallBudget(100), new FakeDownloader()));
 
-        Assert.Empty(Directory.GetFiles(_stage));
+        Assert.Empty(Directory.GetFiles(_stage, "*", SearchOption.AllDirectories));
     }
 
     [Fact]
